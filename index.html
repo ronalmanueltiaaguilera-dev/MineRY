@@ -3,72 +3,80 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>MiniCraft 3D - Tesoro Fácil</title>
+<title>MiniCraft 3D - Tesoro Dorado v3</title>
 <style>
-  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; }
-  body { overflow:hidden; background:#9ad0f5; font-family:system-ui,sans-serif; touch-action:none; }
-  canvas { display:block; position:fixed; top:0; left:0; width:100%; height:100%; transition: background-color 0.2s; }
-  
-  #crosshair { position:fixed; left:50%; top:50%; width:20px; height:20px; transform:translate(-50%,-50%); pointer-events:none; z-index:5; }
-  #crosshair::before, #crosshair::after { content:''; position:absolute; background:rgba(255,255,255,0.8); box-shadow:0 0 2px #000; }
-  #crosshair::before { left:50%; top:0; width:2px; height:100%; transform:translateX(-50%); }
-  #crosshair::after { top:50%; left:0; height:2px; width:100%; transform:translateY(-50%); }
-  #crosshair.hit::before, #crosshair.hit::after { background:#ff5555; box-shadow:0 0 4px #f00; }
-
-  #health-bar { position: fixed; top: 10px; left: 10px; display: flex; gap: 4px; z-index: 5; }
-  .heart { width: 20px; height: 20px; background: #f00; clip-path: polygon(50% 15%, 80% 0, 100% 30%, 50% 100%, 0 30%, 20% 0); box-shadow: 0 0 4px #000; }
-  .heart.empty { background: #444; }
-
-  #hotbar { position:fixed; bottom:10px; left:50%; transform:translateX(-50%); display:flex; gap:4px; padding:4px; background:rgba(0,0,0,0.5); border-radius:8px; z-index:5; }
-  .slot { width:45px; height:45px; border:2px solid rgba(255,255,255,0.3); border-radius:4px; background-size:400% 400%; image-rendering:pixelated; position:relative; }
-  .slot.active { border-color:#fff; box-shadow:0 0 8px #fff; transform:scale(1.1); }
-  .slot .count { position:absolute; bottom:0px; right:4px; font-size:14px; color:#fff; text-shadow:1px 1px 2px #000; font-weight:bold; }
-  .slot .key { position:absolute; top:2px; left:4px; font-size:10px; color:#ccc; }
-
-  /* CONTROLES REORGANIZADOS PARA NO TAPARSE */
-  #dpad { position:fixed; bottom:10px; left:10px; display:grid; grid-template-columns:repeat(3, 50px); grid-template-rows:repeat(3, 50px); gap:4px; z-index:6; }
-  .dpad-btn { background:rgba(0,0,0,0.6); border:2px solid rgba(255,255,255,0.5); border-radius:10px; color:#fff; font-size:22px; display:flex; align-items:center; justify-content:center; touch-action:none; }
-  .dpad-btn.active { background:rgba(255,255,255,0.6); color:#000; }
-  #dpad-up { grid-column:2; grid-row:1; } 
-  #dpad-left { grid-column:1; grid-row:2; } 
-  #dpad-right { grid-column:3; grid-row:2; } 
-  #dpad-down { grid-column:2; grid-row:3; }
-
-  #buttons { position:fixed; bottom:10px; right:10px; display:grid; grid-template-columns:repeat(3, 50px); grid-template-rows:repeat(2, 50px); gap:6px; z-index:6; }
-  .btn { background:rgba(0,0,0,0.6); border:2px solid rgba(255,255,255,0.5); border-radius:10px; color:#fff; font-size:18px; display:flex; align-items:center; justify-content:center; touch-action:none; }
-  .btn:active { background:rgba(255,255,255,0.4); }
-  #btnFly { grid-column:1; grid-row:1; } 
-  #btnJump { grid-column:2; grid-row:1; } 
-  #btnDown { grid-column:3; grid-row:1; font-size:16px; opacity:0.3; }
-  #btnBreak { grid-column:1; grid-row:2; } 
-  #btnPlace { grid-column:2; grid-row:2; }
-  
-  /* ESPADA MOVIDA A LA IZQUIERDA */
-  #btnSword { position:fixed; bottom:170px; left:10px; width:104px; height:40px; background:rgba(200,50,50,0.9); border:2px solid #fff; border-radius:10px; color:#fff; font-size:14px; font-weight:bold; z-index:6; display:none; align-items:center; justify-content:center; }
-  #btnSword:active { background:rgba(255,100,100,1); }
-
-  #overlay { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; background:rgba(10,15,25,0.85); color:#fff; z-index:20; text-align:center; padding:20px; backdrop-filter:blur(4px); }
-  #overlay h1 { font-size:28px; margin-bottom:10px; color:#7df; text-shadow:0 0 10px #7df; }
-  #overlay p { font-size:14px; line-height:1.6; margin-bottom:20px; }
-  #goBtn { padding:12px 30px; font-size:20px; font-weight:bold; background:#2a7; color:#fff; border:none; border-radius:8px; box-shadow:0 4px 0 #164; cursor:pointer; }
-
-  #damage-flash { position:fixed; inset:0; background:rgba(255,0,0,0); pointer-events:none; z-index:4; transition: background 0.1s; }
-
-  #legendary-toast {
-    position: fixed; top: 20%; left: 50%; transform: translate(-50%, -50%) scale(0);
-    background: linear-gradient(135deg, #ffd700, #ffaa00); color: #000;
-    padding: 20px 40px; border-radius: 15px; font-size: 28px; font-weight: 900;
-    text-shadow: 2px 2px 0 #fff; box-shadow: 0 0 50px #ffd700, 0 0 100px #ffaa00;
-    z-index: 30; pointer-events: none; transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    text-align: center; border: 4px solid #fff;
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;}
+  body{overflow:hidden;background:#9ad0f5;font-family:system-ui,sans-serif;touch-action:none;}
+  canvas{display:block;position:fixed;top:0;left:0;width:100%;height:100%;}
+  #crosshair{position:fixed;left:50%;top:50%;width:22px;height:22px;transform:translate(-50%,-50%);pointer-events:none;z-index:5;}
+  #crosshair::before,#crosshair::after{content:'';position:absolute;background:rgba(255,255,255,0.85);box-shadow:0 0 2px #000;}
+  #crosshair::before{left:50%;top:0;width:2px;height:100%;transform:translateX(-50%);}
+  #crosshair::after{top:50%;left:0;height:2px;width:100%;transform:translateY(-50%);}
+  #crosshair.hit::before,#crosshair.hit::after{background:#ff5555;box-shadow:0 0 4px #f00;}
+  #health-bar{position:fixed;top:10px;left:10px;display:flex;gap:4px;z-index:5;}
+  .heart{width:22px;height:22px;background:#f00;clip-path:polygon(50% 15%,80% 0,100% 30%,50% 100%,0 30%,20% 0);box-shadow:0 0 4px #000;}
+  .heart.empty{background:#444;}
+  #stats{position:fixed;top:10px;right:10px;color:#fff;font-size:11px;text-shadow:1px 1px 2px #000;z-index:5;text-align:right;line-height:1.4;}
+  #hints{position:fixed;top:45px;left:50%;transform:translateX(-50%);max-width:90%;color:#ffd700;font-size:13px;font-weight:bold;text-shadow:1px 1px 3px #000,0 0 8px #000;z-index:5;text-align:center;pointer-events:none;transition:opacity 0.4s;background:rgba(0,0,0,0.4);padding:6px 12px;border-radius:8px;}
+  #hotbar{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:4px;padding:4px;background:rgba(0,0,0,0.5);border-radius:8px;z-index:5;}
+  .slot{width:44px;height:44px;border:2px solid rgba(255,255,255,0.3);border-radius:4px;background-size:800% 800%;image-rendering:pixelated;position:relative;}
+  .slot.active{border-color:#fff;box-shadow:0 0 8px #fff;transform:scale(1.08);}
+  .slot .count{position:absolute;bottom:0;right:4px;font-size:13px;color:#fff;text-shadow:1px 1px 2px #000;font-weight:bold;}
+  .slot .key{position:absolute;top:2px;left:4px;font-size:10px;color:#ccc;}
+  #joystick-zone{position:fixed;bottom:20px;left:20px;width:130px;height:130px;z-index:6;touch-action:none;}
+  #joystick-base{position:absolute;inset:0;border-radius:50%;background:rgba(0,0,0,0.35);border:2px solid rgba(255,255,255,0.4);}
+  #joystick-knob{position:absolute;width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,0.75);left:50%;top:50%;transform:translate(-50%,-50%);border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,0.4);pointer-events:none;}
+  #action-pad{position:fixed;bottom:20px;right:20px;width:170px;height:170px;z-index:6;touch-action:none;}
+  .action-btn{position:absolute;width:54px;height:54px;border-radius:12px;background:rgba(0,0,0,0.6);border:2px solid rgba(255,255,255,0.6);color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center;touch-action:none;font-weight:bold;}
+  .action-btn:active{background:rgba(255,255,255,0.5);color:#000;}
+  #ab-jump{left:58px;top:0;}
+  #ab-break{left:0;top:58px;}
+  #ab-place{left:116px;top:58px;}
+  #ab-jump-arrow{left:58px;top:116px;font-size:16px;}
+  #top-menu{position:fixed;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:8;}
+  .top-btn{width:42px;height:42px;background:rgba(0,0,0,0.6);border:2px solid rgba(255,255,255,0.5);border-radius:8px;color:#fff;font-size:18px;display:flex;align-items:center;justify-content:center;cursor:pointer;}
+  #tool-btn{position:fixed;bottom:170px;right:20px;width:64px;height:64px;background:rgba(200,100,50,0.85);border:3px solid #fff;border-radius:50%;color:#fff;font-size:26px;z-index:6;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 10px rgba(0,0,0,0.5);}
+  #tool-btn:active{background:rgba(255,150,80,1);}
+  #btnInteract{position:fixed;bottom:250px;right:20px;width:110px;height:44px;background:rgba(200,50,200,0.9);border:2px solid #fff;border-radius:10px;color:#fff;font-size:14px;font-weight:bold;z-index:6;display:none;align-items:center;justify-content:center;}
+  #armor-slots{position:fixed;bottom:190px;left:20px;display:flex;flex-direction:column;gap:4px;z-index:6;display:none;}
+  .armor-slot{width:40px;height:40px;border:2px solid rgba(255,255,255,0.5);background:rgba(0,0,0,0.5);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:20px;color:#aaa;}
+  .armor-slot.filled{background:rgba(100,100,255,0.5);border-color:#fff;color:#fff;}
+  #potions{position:fixed;bottom:70px;left:160px;display:flex;gap:4px;z-index:6;}
+  .potion{width:36px;height:36px;border:2px solid #fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;background:rgba(0,0,0,0.6);color:#fff;cursor:pointer;position:relative;}
+  .potion .pcount{position:absolute;bottom:-4px;right:-4px;background:#000;border:1px solid #fff;border-radius:8px;font-size:10px;padding:0 3px;}
+  #overlay,#pauseMenu,#craftMenu,#multiMenu{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(10,15,25,0.92);color:#fff;z-index:20;text-align:center;padding:20px;backdrop-filter:blur(4px);}
+  #pauseMenu,#craftMenu,#multiMenu{display:none;z-index:21;}
+  #overlay h1,#pauseMenu h1,#craftMenu h1,#multiMenu h1{font-size:26px;margin-bottom:10px;color:#7df;text-shadow:0 0 10px #7df;}
+  #overlay p,#multiMenu p{font-size:14px;line-height:1.6;margin-bottom:20px;max-width:400px;}
+  #goBtn,.pause-btn,.craft-btn,.multi-btn{padding:12px 28px;font-size:18px;font-weight:bold;background:#2a7;color:#fff;border:none;border-radius:8px;box-shadow:0 4px 0 #164;cursor:pointer;margin:6px;}
+  .pause-btn.danger{background:#c33;box-shadow:0 4px 0 #711;}
+  .multi-btn.blue{background:#27a;box-shadow:0 4px 0 #146;}
+  .multi-btn.purple{background:#72a;box-shadow:0 4px 0 #416;}
+  #damage-flash{position:fixed;inset:0;background:rgba(255,0,0,0);pointer-events:none;z-index:4;transition:background 0.1s;}
+  #legendary-toast{position:fixed;top:20%;left:50%;transform:translate(-50%,-50%) scale(0);background:linear-gradient(135deg,#ffd700,#ffaa00);color:#000;padding:18px 36px;border-radius:15px;font-size:26px;font-weight:900;text-shadow:2px 2px 0 #fff;box-shadow:0 0 50px #ffd700,0 0 100px #ffaa00;z-index:30;pointer-events:none;transition:transform 0.3s cubic-bezier(0.175,0.885,0.32,1.275);text-align:center;border:4px solid #fff;}
+  #legendary-toast.show{transform:translate(-50%,-50%) scale(1);}
+  #event-toast{position:fixed;top:30%;left:50%;transform:translate(-50%,-50%) scale(0);background:rgba(0,0,0,0.85);color:#fff;padding:15px 30px;border-radius:10px;font-size:20px;font-weight:bold;z-index:30;pointer-events:none;transition:transform 0.3s;text-align:center;border:2px solid #fff;max-width:80%;}
+  #event-toast.show{transform:translate(-50%,-50%) scale(1);}
+  #rotate-toast{position:fixed;top:60px;left:50%;transform:translateX(-50%) translateY(-100px);background:rgba(0,0,0,0.8);color:#fff;padding:8px 16px;border-radius:20px;font-size:13px;z-index:25;transition:transform 0.4s;pointer-events:none;}
+  #rotate-toast.show{transform:translateX(-50%) translateY(0);}
+  .multi-textarea{width:90%;max-width:500px;height:80px;font-size:11px;font-family:monospace;padding:6px;border-radius:6px;border:2px solid #7df;background:#111;color:#7df;resize:none;margin:6px 0;}
+  .multi-code{font-size:32px;letter-spacing:8px;color:#ffd700;font-weight:900;text-shadow:0 0 10px #ffd700;margin:10px 0;font-family:monospace;}
+  .multi-input{font-size:22px;text-align:center;letter-spacing:4px;text-transform:uppercase;padding:8px;width:180px;border-radius:8px;border:2px solid #7df;background:#111;color:#ffd700;font-weight:bold;margin:6px 0;}
+  .multi-step{background:rgba(255,255,255,0.05);border:1px solid rgba(125,223,255,0.3);border-radius:8px;padding:10px;margin:8px 0;max-width:500px;width:90%;font-size:13px;line-height:1.5;}
+  #connection-status{font-size:14px;color:#7df;margin:8px 0;min-height:20px;font-weight:bold;}
+  .status-ok{color:#4f4 !important;}
+  .status-err{color:#f44 !important;}
+  @media (orientation: portrait) {
+    #joystick-zone{bottom:180px;}
+    #action-pad{bottom:180px;}
+    #hotbar{bottom:10px;}
+    .slot{width:38px;height:38px;}
+    #tool-btn{bottom:330px;}
+    #stats{font-size:10px;}
+    #hints{font-size:12px;top:50px;max-width:70%;}
+    #armor-slots{bottom:330px;left:20px;}
+    #potions{bottom:280px;left:20px;}
   }
-  #legendary-toast.show { transform: translate(-50%, -50%) scale(1); }
-
-  @media (orientation: portrait) and (max-width: 900px) {
-    #overlay, #dpad, #buttons, #hotbar, #health-bar, #btnSword { display: none !important; }
-    #rotate-overlay { display: flex; }
-  }
-  #rotate-overlay { display: none; position: fixed; inset: 0; background: #111; color: #fff; z-index: 100; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; }
 </style>
 </head>
 <body>
@@ -76,37 +84,81 @@
 <canvas id="gameCanvas"></canvas>
 <div id="damage-flash"></div>
 <div id="crosshair"></div>
-<div id="legendary-toast">¡TESORO ENCONTRADO!</div>
+<div id="legendary-toast">¡BLOQUE DORADO!</div>
+<div id="event-toast"></div>
+<div id="rotate-toast">📱 Mejor en horizontal</div>
 
 <div id="health-bar"></div>
+<div id="stats"></div>
+<div id="hints">Explora el mundo y encuentra el tesoro</div>
 <div id="hotbar"></div>
 
-<div id="dpad">
-  <div id="dpad-up" class="dpad-btn">⬆️</div>
-  <div id="dpad-left" class="dpad-btn">⬅️</div>
-  <div id="dpad-right" class="dpad-btn">➡️</div>
-  <div id="dpad-down" class="dpad-btn">⬇️</div>
+<div id="top-menu">
+  <button class="top-btn" id="btnPause">⏸</button>
+  <button class="top-btn" id="btnCraft">🛠️</button>
 </div>
 
-<button id="btnSword">⚔️ ESPADA</button>
-<div id="buttons">
-  <button id="btnFly" class="btn">✈</button>
-  <button id="btnJump" class="btn">↑</button>
-  <button id="btnDown" class="btn">↓</button>
-  <button id="btnBreak" class="btn">⛏</button>
-  <button id="btnPlace" class="btn">⬜</button>
+<button id="btnInteract">❤️ HABLAR</button>
+
+<div id="joystick-zone">
+  <div id="joystick-base"></div>
+  <div id="joystick-knob"></div>
+</div>
+
+<div id="action-pad">
+  <button id="ab-jump" class="action-btn">⬆</button>
+  <button id="ab-break" class="action-btn">⛏</button>
+  <button id="ab-place" class="action-btn">⬜</button>
+  <button id="ab-jump-arrow" class="action-btn">⬇</button>
+</div>
+
+<button id="tool-btn">✋</button>
+
+<div id="armor-slots">
+  <div class="armor-slot">⛑️</div>
+  <div class="armor-slot">🛡️</div>
+  <div class="armor-slot">👖</div>
+  <div class="armor-slot">👢</div>
+</div>
+
+<div id="potions">
+  <div class="potion" id="potionHeal" title="Curación">🧪<span class="pcount" id="healCount">0</span></div>
+  <div class="potion" id="potionSpeed" title="Velocidad">⚡<span class="pcount" id="speedCount">0</span></div>
 </div>
 
 <div id="overlay">
-  <h1>MiniCraft 3D</h1>
-  <p>¡El tesoro está JUSTO DEBAJO de donde apareces!<br>Cava 3 bloques hacia abajo (mira al suelo y rompe).<br>Busca el bloque brillante de oro/diamante.</p>
-  <button id="goBtn">INICIAR AVENTURA</button>
+  <h1>MiniCraft 3D v3</h1>
+  <p>¡Encuentra el bloque de oro legendario!<br><br>
+  🔍 El tesoro está enterrado en algún lugar.<br>
+  ⚔️ Mata zombis para obtener pistas.<br>
+  💎 El bloque dorado brilla con luz propia.<br><br>
+  🆕 ¡Ahora con <b>multijugador por hotspot</b>!</p>
+  <button id="goBtn">🎮 INICIAR AVENTURA</button>
 </div>
 
-<div id="rotate-overlay">
-  <div class="rotate-icon" style="font-size:60px; animation:spin 2s infinite linear;">📱↻</div>
-  <h2>Gira tu dispositivo</h2>
-  <p>Para la mejor experiencia, por favor juega en modo horizontal.</p>
+<div id="multiMenu">
+  <h1>🌐 Multijugador</h1>
+  <p>Juega con un amigo por hotspot local</p>
+  <button class="multi-btn" id="multiHostBtn">🏠 Crear Sala (Host)</button>
+  <button class="multi-btn blue" id="multiJoinBtn">🔗 Unirse a Sala</button>
+  <button class="multi-btn purple" id="multiBackBtn">← Volver</button>
+</div>
+
+<div id="pauseMenu">
+  <h1>⏸ Pausa</h1>
+  <button class="pause-btn" id="resumeBtn">▶ Reanudar</button>
+  <button class="pause-btn" id="restartBtn">🔄 Reiniciar mundo</button>
+  <button class="pause-btn danger" id="deleteBtn">🗑 Borrar guardado</button>
+</div>
+
+<div id="craftMenu">
+  <h1>🛠️ Crafteo</h1>
+  <p>Recursos: 🌕 Oro: <span id="goldCount">0</span> | 🪨 Piedra: <span id="stoneCount">0</span> | 🦴 Hueso: <span id="boneCount">0</span> | 🧶 Lana: <span id="woolCount">0</span></p>
+  <button class="craft-btn" id="craftSwordBtn">Craftear Espada (2 Oro + 1 Piedra)</button>
+  <button class="craft-btn" id="craftArmorBtn">Craftear Armadura (5 Oro)</button>
+  <button class="craft-btn" id="craftPotionHealBtn">Craftear Poción Curación (2 Huesos)</button>
+  <button class="craft-btn" id="craftPotionSpeedBtn">Craftear Poción Velocidad (3 Huesos)</button>
+  <button class="pause-btn" id="closeCraftBtn">Cerrar</button>
 </div>
 
 <script>
@@ -115,302 +167,1194 @@
 // ==========================================
 const M = {
   mat4: () => new Float32Array(16),
-  perspective: (out, fovy, aspect, near, far) => {
-    const f = 1.0 / Math.tan(fovy / 2), nf = 1 / (near - far);
-    out[0]=f/aspect; out[1]=0; out[2]=0; out[3]=0;
-    out[4]=0; out[5]=f; out[6]=0; out[7]=0;
-    out[8]=0; out[9]=0; out[10]=(far+near)*nf; out[11]=-1;
-    out[12]=0; out[13]=0; out[14]=2*far*near*nf; out[15]=0;
-  },
-  translate: (out, x, y, z) => {
-    out[12] = out[0]*x + out[4]*y + out[8]*z + out[12];
-    out[13] = out[1]*x + out[5]*y + out[9]*z + out[13];
-    out[14] = out[2]*x + out[6]*y + out[10]*z + out[14];
-    out[15] = out[3]*x + out[7]*y + out[11]*z + out[15];
-  },
-  rotateX: (out, rad) => {
-    const s = Math.sin(rad), c = Math.cos(rad);
-    const a10=out[4], a11=out[5], a12=out[6], a13=out[7];
-    const a20=out[8], a21=out[9], a22=out[10], a23=out[11];
-    out[4]=a10*c+a20*s; out[5]=a11*c+a21*s; out[6]=a12*c+a22*s; out[7]=a13*c+a23*s;
-    out[8]=a20*c-a10*s; out[9]=a21*c-a11*s; out[10]=a22*c-a12*s; out[11]=a23*c-a13*s;
-  },
-  rotateY: (out, rad) => {
-    const s = Math.sin(rad), c = Math.cos(rad);
-    const a00=out[0], a01=out[1], a02=out[2], a03=out[3];
-    const a20=out[8], a21=out[9], a22=out[10], a23=out[11];
-    out[0]=a00*c-a20*s; out[1]=a01*c-a21*s; out[2]=a02*c-a22*s; out[3]=a03*c-a23*s;
-    out[8]=a00*s+a20*c; out[9]=a01*s+a21*c; out[10]=a02*s+a22*c; out[11]=a03*s+a23*c;
-  }
+  perspective: (o,f,a,n,fa)=>{const t=1/Math.tan(f/2),nf=1/(n-fa);o[0]=t/a;o[1]=0;o[2]=0;o[3]=0;o[4]=0;o[5]=t;o[6]=0;o[7]=0;o[8]=0;o[9]=0;o[10]=(fa+n)*nf;o[11]=-1;o[12]=0;o[13]=0;o[14]=2*fa*n*nf;o[15]=0;},
+  translate: (o,x,y,z)=>{o[12]=o[0]*x+o[4]*y+o[8]*z+o[12];o[13]=o[1]*x+o[5]*y+o[9]*z+o[13];o[14]=o[2]*x+o[6]*y+o[10]*z+o[14];o[15]=o[3]*x+o[7]*y+o[11]*z+o[15];},
+  rotateX: (o,r)=>{const s=Math.sin(r),c=Math.cos(r);const a10=o[4],a11=o[5],a12=o[6],a13=o[7],a20=o[8],a21=o[9],a22=o[10],a23=o[11];o[4]=a10*c+a20*s;o[5]=a11*c+a21*s;o[6]=a12*c+a22*s;o[7]=a13*c+a23*s;o[8]=a20*c-a10*s;o[9]=a21*c-a11*s;o[10]=a22*c-a12*s;o[11]=a23*c-a13*s;},
+  rotateY: (o,r)=>{const s=Math.sin(r),c=Math.cos(r);const a00=o[0],a01=o[1],a02=o[2],a03=o[3],a20=o[8],a21=o[9],a22=o[10],a23=o[11];o[0]=a00*c-a20*s;o[1]=a01*c-a21*s;o[2]=a02*c-a22*s;o[3]=a03*c-a23*s;o[8]=a00*s+a20*c;o[9]=a01*s+a21*c;o[10]=a02*s+a22*c;o[11]=a03*s+a23*c;}
 };
 
 // ==========================================
 // AUDIO
 // ==========================================
-const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-function playSound(type) {
-  if (audioCtx.state === 'suspended') audioCtx.resume();
-  const osc = audioCtx.createOscillator();
-  const gain = audioCtx.createGain();
-  osc.connect(gain); gain.connect(audioCtx.destination);
-  
-  if (type === 'break') {
-    osc.type = 'square'; osc.frequency.setValueAtTime(150, audioCtx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(50, audioCtx.currentTime + 0.1);
-    gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
-    osc.start(); osc.stop(audioCtx.currentTime + 0.1);
-  } else if (type === 'place') {
-    osc.type = 'triangle'; osc.frequency.setValueAtTime(200, audioCtx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.1);
-    gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
-    osc.start(); osc.stop(audioCtx.currentTime + 0.1);
-  } else if (type === 'hurt') {
-    osc.type = 'sawtooth'; osc.frequency.setValueAtTime(100, audioCtx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(40, audioCtx.currentTime + 0.3);
-    gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
-    osc.start(); osc.stop(audioCtx.currentTime + 0.3);
-  } else if (type === 'legendary') {
-    osc.type = 'sine'; osc.frequency.setValueAtTime(400, audioCtx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.5);
-    gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.6);
-    osc.start(); osc.stop(audioCtx.currentTime + 0.6);
-  } else if (type === 'sword') {
-    osc.type = 'sawtooth'; osc.frequency.setValueAtTime(300, audioCtx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(80, audioCtx.currentTime + 0.15);
-    gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
-    osc.start(); osc.stop(audioCtx.currentTime + 0.15);
-  }
+const audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+function playSound(type){
+  if(audioCtx.state==='suspended')audioCtx.resume();
+  try{
+    const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    o.connect(g);g.connect(audioCtx.destination);
+    const t=audioCtx.currentTime;
+    if(type==='break'){o.type='square';o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(50,t+0.1);g.gain.setValueAtTime(0.2,t);g.gain.exponentialRampToValueAtTime(0.01,t+0.1);o.start();o.stop(t+0.1);}
+    else if(type==='place'){o.type='triangle';o.frequency.setValueAtTime(200,t);o.frequency.exponentialRampToValueAtTime(100,t+0.1);g.gain.setValueAtTime(0.15,t);g.gain.exponentialRampToValueAtTime(0.01,t+0.1);o.start();o.stop(t+0.1);}
+    else if(type==='hurt'){o.type='sawtooth';o.frequency.setValueAtTime(100,t);o.frequency.exponentialRampToValueAtTime(40,t+0.3);g.gain.setValueAtTime(0.3,t);g.gain.exponentialRampToValueAtTime(0.01,t+0.3);o.start();o.stop(t+0.3);}
+    else if(type==='legendary'){o.type='sine';o.frequency.setValueAtTime(400,t);o.frequency.exponentialRampToValueAtTime(1200,t+0.5);g.gain.setValueAtTime(0.2,t);g.gain.exponentialRampToValueAtTime(0.01,t+0.6);o.start();o.stop(t+0.6);}
+    else if(type==='sword'){o.type='sawtooth';o.frequency.setValueAtTime(300,t);o.frequency.exponentialRampToValueAtTime(80,t+0.15);g.gain.setValueAtTime(0.2,t);g.gain.exponentialRampToValueAtTime(0.01,t+0.15);o.start();o.stop(t+0.15);}
+    else if(type==='step'){o.type='sine';o.frequency.setValueAtTime(80,t);g.gain.setValueAtTime(0.05,t);g.gain.exponentialRampToValueAtTime(0.01,t+0.05);o.start();o.stop(t+0.05);}
+    else if(type==='hint'){o.type='triangle';o.frequency.setValueAtTime(600,t);o.frequency.exponentialRampToValueAtTime(900,t+0.2);g.gain.setValueAtTime(0.15,t);g.gain.exponentialRampToValueAtTime(0.01,t+0.3);o.start();o.stop(t+0.3);}
+    else if(type==='craft'){o.type='sine';o.frequency.setValueAtTime(300,t);o.frequency.exponentialRampToValueAtTime(600,t+0.2);g.gain.setValueAtTime(0.2,t);g.gain.exponentialRampToValueAtTime(0.01,t+0.3);o.start();o.stop(t+0.3);}
+    else if(type==='betray'){o.type='sawtooth';o.frequency.setValueAtTime(200,t);o.frequency.exponentialRampToValueAtTime(50,t+0.8);g.gain.setValueAtTime(0.5,t);g.gain.exponentialRampToValueAtTime(0.01,t+0.8);o.start();o.stop(t+0.8);}
+    else if(type==='love'){o.type='sine';o.frequency.setValueAtTime(400,t);o.frequency.exponentialRampToValueAtTime(800,t+0.3);g.gain.setValueAtTime(0.2,t);g.gain.exponentialRampToValueAtTime(0.01,t+0.4);o.start();o.stop(t+0.4);}
+    else if(type==='achievement'){o.type='sine';o.frequency.setValueAtTime(500,t);o.frequency.exponentialRampToValueAtTime(1000,t+0.3);g.gain.setValueAtTime(0.2,t);g.gain.exponentialRampToValueAtTime(0.01,t+0.4);o.start();o.stop(t+0.4);}
+    else if(type==='potion'){o.type='triangle';o.frequency.setValueAtTime(300,t);o.frequency.exponentialRampToValueAtTime(700,t+0.2);g.gain.setValueAtTime(0.2,t);g.gain.exponentialRampToValueAtTime(0.01,t+0.3);o.start();o.stop(t+0.3);}
+  }catch(e){}
 }
 
 // ==========================================
-// MUNDO E INVENTARIO
+// MUNDO
 // ==========================================
-const WX = 64, WY = 32, WZ = 64;
-const blocks = new Uint8Array(WX * WY * WZ);
-const getIdx = (x,y,z) => (y * WZ + z) * WX + x;
-const getBlock = (x,y,z) => (x<0||x>=WX||y<0||y>=WY||z<0||z>=WZ) ? 0 : blocks[getIdx(x,y,z)];
-const setBlock = (x,y,z,v) => { if(x>=0&&x<WX&&y>=0&&y<WY&&z>=0&&z<WZ) { blocks[getIdx(x,y,z)]=v; saveWorld(); } };
+const WX=64, WY=32, WZ=64;
+const blocks = new Uint8Array(WX*WY*WZ);
+const getIdx = (x,y,z) => (y*WZ+z)*WX+x;
+const getBlock = (x,y,z) => (x<0||x>=WX||y<0||y>=WY||z<0||z>=WZ)?0:blocks[getIdx(x,y,z)];
+const setBlock = (x,y,z,v) => { if(x>=0&&x<WX&&y>=0&&y<WY&&z>=0&&z<WZ){blocks[getIdx(x,y,z)]=v; saveWorldDebounced();} };
 
-const inventory = { 1: 15, 2: 0, 3: 5, 4: 3, 5: 0, 6: 0, 7: 0, 9: 0, 10: 0 };
+let saveTimeout = null;
+function saveWorldDebounced(){
+  if(saveTimeout) return;
+  saveTimeout = setTimeout(()=>{ saveWorld(); saveTimeout = null; }, 1500);
+}
+
+const inventory = {1:15,2:0,3:5,4:3,5:0,6:0,7:0,9:0,10:0,11:0,12:0,13:0,14:0};
 let selectedBlock = 1;
 let playerHealth = 5;
 let hasSword = false;
 let legendaryActive = false;
+let zombiesKilled = 0;
+let hintIndex = 0;
+let hasArmor = false;
+let npcState = 'none';
+let npcEntity = null;
+let npcSpawnTimer = 0;
+let achievements = {};
+let currentTool = 'hand';
+let houseBuilt = false;
 
-function saveWorld() { try { localStorage.setItem('minicraft_world', JSON.stringify(Array.from(blocks))); } catch(e){} }
-function loadWorld() {
-  try {
-    const saved = localStorage.getItem('minicraft_world');
-    if(saved) {
-      const arr = JSON.parse(saved);
-      if(arr.length === blocks.length) { for(let i=0; i<arr.length; i++) blocks[i] = arr[i]; return true; }
-    }
-  } catch(e){}
-  return false;
-}
-
-function hash(x,z) { let h = Math.sin(x*12.9898 + z*78.233)*43758.5453; return h - Math.floor(h); }
-function noise(x,z) {
-  let ix = Math.floor(x), iz = Math.floor(z), fx = x-ix, fz = z-iz;
-  let u = fx*fx*(3-2*fx), v = fz*fz*(3-2*fz);
-  let a = hash(ix,iz), b = hash(ix+1,iz), c = hash(ix,iz+1), d = hash(ix+1,iz+1);
-  return (a*(1-u)+b*u)*(1-v) + (c*(1-u)+d*u)*v;
-}
-function fbm(x,z) {
-  let v=0, amp=0.5, freq=1;
-  for(let i=0;i<3;i++){ v += amp*noise(x*freq,z*freq); freq*=2; amp*=0.5; }
-  return v;
-}
-
-function generateWorld() {
-  if(loadWorld()) return;
-  
-  for(let x=0; x<WX; x++) {
-    for(let z=0; z<WZ; z++) {
-      let h = Math.floor(4 + fbm(x*0.05, z*0.05)*12);
-      for(let y=0; y<=h; y++) {
-        let type = 3;
-        if(y === h) type = 1;
-        else if(y > h-3) type = 2;
-        blocks[getIdx(x,y,z)] = type;
-      }
-      if(hash(x,z) > 0.96 && h > 4) {
-        for(let ty=1; ty<=3; ty++) blocks[getIdx(x,h+ty,z)] = 4;
-        blocks[getIdx(x,h+4,z)] = 5; blocks[getIdx(x+1,h+4,z)] = 5; blocks[getIdx(x-1,h+4,z)] = 5;
-        blocks[getIdx(x,h+4,z+1)] = 5; blocks[getIdx(x,h+4,z-1)] = 5;
-      }
-    }
-  }
-  
-  // TESORO FÁCIL: Justo debajo del spawn (32, 32)
-  // El jugador aparece en Y=algo, el tesoro está 3 bloques abajo
-  let spawnHeight = 20;
-  while(spawnHeight > 0 && getBlock(32, spawnHeight, 32) === 0) spawnHeight--;
-  
-  // Colocar el diamante 3 bloques debajo del suelo
-  let treasureY = Math.max(1, spawnHeight - 3);
-  blocks[getIdx(32, treasureY, 32)] = 10; // Diamante legendario
-  
-  // Un poco de oro alrededor para que sea más fácil de ver
-  if(treasureY+1 < WY) blocks[getIdx(32, treasureY+1, 32)] = 9;
-}
-
-// ==========================================
-// TEXTURAS (CON DIAMANTE BRILLANTE)
-// ==========================================
-const atlasCanvas = document.createElement('canvas');
-atlasCanvas.width = 64; atlasCanvas.height = 64;
-const actx = atlasCanvas.getContext('2d');
-function drawTile(x, y, baseR, baseG, baseB, varAmt) {
-  for(let i=0; i<16; i++) for(let j=0; j<16; j++) {
-    let v = (Math.random()-0.5)*varAmt;
-    actx.fillStyle = `rgb(${Math.max(0,Math.min(255,baseR+v))},${Math.max(0,Math.min(255,baseG+v))},${Math.max(0,Math.min(255,baseB+v))})`;
-    actx.fillRect(x*16+i, y*16+j, 1, 1);
-  }
-}
-drawTile(0,0, 90,154,54, 30); drawTile(1,0, 134,96,67, 20); drawTile(2,0, 128,128,130, 20);
-actx.fillStyle = 'rgb(134,96,67)'; actx.fillRect(3*16,0,16,16);
-for(let i=0;i<16;i++){ actx.fillStyle=`rgb(${90+Math.random()*30},${154+Math.random()*20},54)`; actx.fillRect(3*16+i,0,1,4+Math.random()*3); }
-drawTile(0,1, 106,79,47, 15); drawTile(1,1, 60,114,42, 40); drawTile(2,1, 217,203,153, 15); drawTile(3,1, 170,128,80, 15);
-
-// TEXTURA ESPECIAL BRILLANTE PARA EL TESORO
-actx.fillStyle = '#00ffff'; actx.fillRect(4*16, 0, 16, 16); // Fondo cyan
-actx.fillStyle = '#ffffff'; actx.fillRect(4*16+4, 4, 8, 8); // Brillo
-actx.fillStyle = '#00aaaa'; actx.fillRect(4*16+2, 2, 4, 4); // Sombra
-actx.fillStyle = '#00aaaa'; actx.fillRect(4*16+10, 10, 4, 4);
-
-// TEXTURA ORO
-actx.fillStyle = '#ffd700'; actx.fillRect(5*16, 0, 16, 16);
-actx.fillStyle = '#ffaa00'; actx.fillRect(5*16+4, 4, 8, 8);
-
-const atlasURL = atlasCanvas.toDataURL();
-
-// ==========================================
-// WEBGL
-// ==========================================
-const canvas = document.getElementById('gameCanvas');
-const gl = canvas.getContext('webgl', { antialias: false, alpha: false });
-
-const vsSource = `
-  attribute vec3 aPos; attribute vec3 aNorm; attribute vec2 aUV; attribute vec3 aColor;
-  uniform mat4 uProj, uView; varying vec2 vUV; varying vec3 vColor; varying vec3 vNorm;
-  void main() { vUV = aUV; vColor = aColor; vNorm = aNorm; gl_Position = uProj * uView * vec4(aPos, 1.0); }
-`;
-const fsSource = `
-  precision mediump float;
-  uniform sampler2D uTex; varying vec2 vUV; varying vec3 vColor; varying vec3 vNorm;
-  uniform vec3 uLightColor; uniform float uAlpha;
-  void main() {
-    vec4 tex = texture2D(uTex, vUV);
-    float light = 0.7 + 0.3 * max(0.0, vNorm.y);
-    gl_FragColor = vec4(tex.rgb * vColor * light * uLightColor, uAlpha);
-  }
-`;
-
-function compileShader(type, src) {
-  const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s;
-}
-const prog = gl.createProgram();
-gl.attachShader(prog, compileShader(gl.VERTEX_SHADER, vsSource));
-gl.attachShader(prog, compileShader(gl.FRAGMENT_SHADER, fsSource));
-gl.linkProgram(prog); gl.useProgram(prog);
-
-const posBuf = gl.createBuffer(), normBuf = gl.createBuffer(), uvBuf = gl.createBuffer(), colBuf = gl.createBuffer(), idxBuf = gl.createBuffer();
-const aPos = gl.getAttribLocation(prog, "aPos"), aNorm = gl.getAttribLocation(prog, "aNorm"), aUV = gl.getAttribLocation(prog, "aUV"), aColor = gl.getAttribLocation(prog, "aColor");
-const uProj = gl.getUniformLocation(prog, "uProj"), uView = gl.getUniformLocation(prog, "uView"), uTex = gl.getUniformLocation(prog, "uTex");
-const uLightColor = gl.getUniformLocation(prog, "uLightColor"), uAlpha = gl.getUniformLocation(prog, "uAlpha");
-
-const tex = gl.createTexture();
-gl.bindTexture(gl.TEXTURE_2D, tex);
-const img = new Image(); img.onload = () => {
-  gl.bindTexture(gl.TEXTURE_2D, tex);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-}; img.src = atlasURL;
-
-// ==========================================
-// MALLA
-// ==========================================
-const pos = [], norm = [], uvs = [], cols = [], ind = [];
-const waterPos = [], waterNorm = [], waterUvs = [], waterCols = [], waterInd = [];
-const FACES = [
-  { n:[1,0,0], v:[[1,0,1],[1,0,0],[1,1,0],[1,1,1]], u:[0,0,1,0,1,1,0,1], s:0.8 },
-  { n:[-1,0,0], v:[[0,0,0],[0,0,1],[0,1,1],[0,1,0]], u:[0,0,1,0,1,1,0,1], s:0.8 },
-  { n:[0,1,0], v:[[0,1,1],[1,1,1],[1,1,0],[0,1,0]], u:[0,0,1,0,1,1,0,1], s:1.0 },
-  { n:[0,-1,0], v:[[0,0,0],[1,0,0],[1,0,1],[0,0,1]], u:[0,0,1,0,1,1,0,1], s:0.5 },
-  { n:[0,0,1], v:[[0,0,1],[1,0,1],[1,1,1],[0,1,1]], u:[0,0,1,0,1,1,0,1], s:0.7 },
-  { n:[0,0,-1], v:[[1,0,0],[0,0,0],[0,1,0],[1,1,0]], u:[0,0,1,0,1,1,0,1], s:0.7 }
+const HINTS = [
+  "🧟 Pista 1: El tesoro no está en la superficie...",
+  "🧟 Pista 2: Está enterrado bajo tierra firme.",
+  "🧟 Pista 3: Busca cerca del centro del mundo.",
+  "🧟 Pista 4: Cava hacia abajo desde donde apareciste.",
+  "🧟 Pista 5: ¡El bloque dorado brillante es el tesoro!",
+  "🧟 Pista 6: Ya casi... mira hacia abajo y cava.",
+  "🧟 Pista 7: ¡El tesoro está JUSTO debajo de ti!"
 ];
 
-function buildMesh() {
-  pos.length = 0; norm.length = 0; uvs.length = 0; cols.length = 0; ind.length = 0;
-  waterPos.length = 0; waterNorm.length = 0; waterUvs.length = 0; waterCols.length = 0; waterInd.length = 0;
-  
-  for(let x=0; x<WX; x++) {
-    for(let z=0; z<WZ; z++) {
-      for(let y=0; y<WY; y++) {
-        let b = getBlock(x,y,z);
-        if(b === 0) continue;
-        const isWater = (b === 8);
-        let tileX = 0, tileY = 0;
-        if(b===1) { tileX = 0; tileY = 0; } else if(b===2) { tileX = 1; tileY = 0; }
-        else if(b===3) { tileX = 2; tileY = 0; } else if(b===4) { tileX = 0; tileY = 1; }
-        else if(b===5) { tileX = 1; tileY = 1; } else if(b===8) { tileX = 2; tileY = 1; }
-        else if(b===9) { tileX = 5; tileY = 0; } else if(b===10) { tileX = 4; tileY = 0; }
-        
-        for(let f=0; f<6; f++) {
-          let face = FACES[f];
-          const neighbor = getBlock(x+face.n[0], y+face.n[1], z+face.n[2]);
-          if(neighbor !== 0 && !(isWater && neighbor === 8)) continue;
-          
-          let baseIdx = (isWater ? waterPos.length : pos.length) / 3;
-          const pArr = isWater ? waterPos : pos;
-          const nArr = isWater ? waterNorm : norm;
-          const uArr = isWater ? waterUvs : uvs;
-          const cArr = isWater ? waterCols : cols;
-          const iArr = isWater ? waterInd : ind;
+const ACHIEVEMENTS = {
+  firstZombie: "🧟 ¡Primer zombi derrotado!",
+  firstSword: "⚔️ ¡Primera espada crafteada!",
+  firstArmor: "🛡️ ¡Primera armadura crafteada!",
+  girlfriend: "💖 ¡Tienes una novia!",
+  treasure: "💎 ¡Tesoro legendario encontrado!"
+};
 
-          for(let i=0; i<4; i++) {
-            pArr.push(x+face.v[i][0], y+face.v[i][1], z+face.v[i][2]);
-            nArr.push(face.n[0], face.n[1], face.n[2]);
-            let u = (tileX + face.u[i*2]) * 0.25;
-            let v = (tileY + (1-face.u[i*2+1])) * 0.25;
-            if(b===1 && f!==2 && f!==3) { u = (3 + face.u[i*2]) * 0.25; v = (0 + (1-face.u[i*2+1])) * 0.25; }
-            uArr.push(u, v);
-            let c = face.s;
-            if(isWater) cArr.push(0.3, 0.5, 1.0);
-            else cArr.push(c, c, c);
+let eventToastTimer = null;
+function showEventToast(text){
+  const toast = document.getElementById('event-toast');
+  if(!toast) return;
+  toast.textContent = text;
+  toast.classList.add('show');
+  if(eventToastTimer) clearTimeout(eventToastTimer);
+  eventToastTimer = setTimeout(()=>toast.classList.remove('show'), 3000);
+}
+
+function unlockAchievement(key){
+  if(achievements[key]) return;
+  achievements[key] = true;
+  saveAchievements();
+  playSound('achievement');
+  showEventToast("🏆 Logro: " + ACHIEVEMENTS[key]);
+}
+
+function saveAchievements(){try{localStorage.setItem('minicraft_achievements_v2', JSON.stringify(achievements));}catch(e){}}
+function loadAchievements(){try{const s = localStorage.getItem('minicraft_achievements_v2');if(s) achievements = JSON.parse(s);}catch(e){}}
+function saveWorld(){try{localStorage.setItem('minicraft_world_v2',JSON.stringify(Array.from(blocks)));}catch(e){}}
+function loadWorld(){try{const s=localStorage.getItem('minicraft_world_v2');if(s){const a=JSON.parse(s);if(a.length===blocks.length){for(let i=0;i<a.length;i++)blocks[i]=a[i];return true;}}}catch(e){}return false;}
+
+function hash(x,z){let h=Math.sin(x*12.9898+z*78.233)*43758.5453;return h-Math.floor(h);}
+function noise(x,z){let ix=Math.floor(x),iz=Math.floor(z),fx=x-ix,fz=z-iz,u=fx*fx*(3-2*fx),v=fz*fz*(3-2*fz);let a=hash(ix,iz),b=hash(ix+1,iz),c=hash(ix,iz+1),d=hash(ix+1,iz+1);return (a*(1-u)+b*u)*(1-v)+(c*(1-u)+d*u)*v;}
+function fbm(x,z){let v=0,amp=0.5,freq=1;for(let i=0;i<3;i++){v+=amp*noise(x*freq,z*freq);freq*=2;amp*=0.5;}return v;}
+
+function findSafeSpawnY(x, z, startY){
+  let y = Math.min(startY, WY - 1);
+  while(y > 0 && getBlock(x, y, z) === 0) y--;
+  if(y < 1) return 2;
+  let spawnY = y + 1;
+  let safety = 0;
+  while(spawnY < WY - 3 && safety < 8){
+    const b1 = getBlock(x, Math.floor(spawnY), z);
+    const b2 = getBlock(x, Math.floor(spawnY) + 1, z);
+    if(b1 === 0 && b2 === 0) break;
+    spawnY += 1;
+    safety++;
+  }
+  return spawnY;
+}
+
+function getTerrainHeightAt(x, z){
+  for(let y = WY - 1; y >= 0; y--){
+    const b = getBlock(x, y, z);
+    if(b !== 0 && !DECOR_BLOCKS.has(b)) return y;
+  }
+  return 0;
+}
+
+function clearSpawnArea(cx, cz, r){
+  for(let x = cx - r; x <= cx + r; x++){
+    for(let z = cz - r; z <= cz + r; z++){
+      for(let y = 0; y < WY; y++){
+        const b = getBlock(x, y, z);
+        if(b === 0) continue;
+        if(b === 10 || (b === 9 && y < 20)) continue;
+        if(b === 4 || b === 5 || b === 6 || b === 15 || b === 16 || b === 17 || b === 18) {
+          blocks[getIdx(x, y, z)] = 0;
+        }
+      }
+    }
+  }
+}
+
+// 🆕 Construye casa usando ALTURA REAL del terreno
+function buildHouse(cx, cz){
+  let baseY = getTerrainHeightAt(cx, cz) + 1;
+  let minH = baseY, maxH = baseY;
+  for(let dx = -2; dx <= 2; dx++){
+    for(let dz = -2; dz <= 2; dz++){
+      const h = getTerrainHeightAt(cx + dx, cz + dz) + 1;
+      if(h < minH) minH = h;
+      if(h > maxH) maxH = h;
+    }
+  }
+  if(maxH - minH > 1) return false;
+  baseY = minH;
+  const half = 2;
+  const h = 3;
+  for(let x = cx - half - 1; x <= cx + half + 1; x++){
+    for(let z = cz - half - 1; z <= cz + half + 1; z++){
+      for(let y = baseY - 1; y <= baseY + h + 3; y++){
+        if(x<0||x>=WX||z<0||z>=WZ||y<0||y>=WY) continue;
+        const b = getBlock(x, y, z);
+        if(b === 4 || b === 5 || b === 6 || b === 15 || b === 16 || b === 17 || b === 18){
+          blocks[getIdx(x, y, z)] = 0;
+        }
+      }
+    }
+  }
+  for(let x = cx - half; x <= cx + half; x++){
+    for(let z = cz - half; z <= cz + half; z++){
+      if(x<0||x>=WX||z<0||z>=WZ) continue;
+      blocks[getIdx(x, baseY, z)] = 3;
+      for(let y = baseY - 1; y >= 0; y--){
+        if(getBlock(x, y, z) === 0) blocks[getIdx(x, y, z)] = 2;
+        else break;
+      }
+    }
+  }
+  for(let y = 1; y <= h; y++){
+    for(let x = cx - half; x <= cx + half; x++){
+      for(let z = cz - half; z <= cz + half; z++){
+        if(x<0||x>=WX||z<0||z>=WZ||baseY+y>=WY) continue;
+        const isWall = Math.abs(x-cx) === half || Math.abs(z-cz) === half;
+        if(!isWall) continue;
+        if(z === cz + half && x === cx && y <= 2) continue;
+        if(Math.abs(x-cx) === half && z === cz && y === 2) continue;
+        if(Math.abs(z-cz) === half && x === cx && y === 2) continue;
+        blocks[getIdx(x, baseY+y, z)] = 4;
+      }
+    }
+  }
+  for(let z = cz - half; z <= cz + half; z++){
+    for(let x = cx - half; x <= cx + half; x++){
+      if(x<0||x>=WX||z<0||z>=WZ||baseY+h+1>=WY) continue;
+      blocks[getIdx(x, baseY+h+1, z)] = 4;
+    }
+  }
+  const topY = baseY + h + 2;
+  if(topY < WY){
+    for(let z = cz - half + 1; z <= cz + half - 1; z++){
+      for(let x = cx - half + 1; x <= cx + half - 1; x++){
+        if(x<0||x>=WX||z<0||z>=WZ) continue;
+        if(Math.abs(x-cx) + Math.abs(z-cz) <= half) blocks[getIdx(x, topY, z)] = 4;
+      }
+    }
+  }
+  return true;
+}
+
+function buildTree(x, z, h, type){
+  if(type === 'oak'){
+    const trunkHeight = 4 + Math.floor(hash(x*3, z*3) * 3);
+    const topY = h + trunkHeight;
+    for(let ty = 1; ty <= trunkHeight; ty++) if(h + ty < WY) blocks[getIdx(x, h + ty, z)] = 4;
+    const crownRadius = 2;
+    const crownBaseY = topY - 2;
+    for(let dy = -1; dy <= 2; dy++){
+      for(let dx = -crownRadius; dx <= crownRadius; dx++){
+        for(let dz = -crownRadius; dz <= crownRadius; dz++){
+          const distSq = dx*dx + dz*dz + (dy*0.9)*(dy*0.9);
+          if(distSq > crownRadius*crownRadius + 0.5) continue;
+          if(distSq > (crownRadius-0.5)*(crownRadius-0.5) && hash(x+dx*7, z+dz*7) < 0.4) continue;
+          const bx = x + dx, by = crownBaseY + dy, bz = z + dz;
+          if(bx < 0 || bx >= WX || bz < 0 || bz >= WZ || by < 0 || by >= WY) continue;
+          if(getBlock(bx, by, bz) !== 0) continue;
+          if(dx === 0 && dz === 0 && by <= topY) continue;
+          blocks[getIdx(bx, by, bz)] = 5;
+        }
+      }
+    }
+    if(topY + 3 < WY && getBlock(x, topY, z) === 0) blocks[getIdx(x, topY, z)] = 5;
+  } else if(type === 'birch'){
+    const trunkHeight = 5 + Math.floor(hash(x*5, z*5) * 3);
+    const topY = h + trunkHeight;
+    for(let ty = 1; ty <= trunkHeight; ty++) if(h + ty < WY) blocks[getIdx(x, h + ty, z)] = 4;
+    const crownRadius = 2;
+    const crownBaseY = topY - 2;
+    for(let dy = -1; dy <= 2; dy++){
+      for(let dx = -crownRadius; dx <= crownRadius; dx++){
+        for(let dz = -crownRadius; dz <= crownRadius; dz++){
+          const distSq = dx*dx + dz*dz + (dy*0.8)*(dy*0.8);
+          if(distSq > crownRadius*crownRadius + 0.5) continue;
+          if(distSq > (crownRadius-0.5)*(crownRadius-0.5) && hash(x+dx*11, z+dz*11) < 0.35) continue;
+          const bx = x + dx, by = crownBaseY + dy, bz = z + dz;
+          if(bx < 0 || bx >= WX || bz < 0 || bz >= WZ || by < 0 || by >= WY) continue;
+          if(getBlock(bx, by, bz) !== 0) continue;
+          if(dx === 0 && dz === 0 && by <= topY) continue;
+          blocks[getIdx(bx, by, bz)] = 5;
+        }
+      }
+    }
+    if(topY + 3 < WY && getBlock(x, topY, z) === 0) blocks[getIdx(x, topY, z)] = 5;
+  } else if(type === 'pine'){
+    const trunkHeight = 6 + Math.floor(hash(x*7, z*7) * 3);
+    const topY = h + trunkHeight;
+    for(let ty = 1; ty <= trunkHeight; ty++) if(h + ty < WY) blocks[getIdx(x, h + ty, z)] = 4;
+    for(let level = 0; level <= 4; level++){
+      const radius = 2 - Math.floor(level * 0.4);
+      const y = topY - level;
+      if(y < 0 || y >= WY) continue;
+      for(let dx = -radius; dx <= radius; dx++){
+        for(let dz = -radius; dz <= radius; dz++){
+          if(dx*dx + dz*dz > radius*radius + 0.5) continue;
+          if(hash(x+dx*13+level, z+dz*13+level) < 0.25) continue;
+          const bx = x + dx, bz = z + dz;
+          if(bx < 0 || bx >= WX || bz < 0 || bz >= WZ) continue;
+          if(getBlock(bx, y, bz) !== 0) continue;
+          blocks[getIdx(bx, y, bz)] = 5;
+        }
+      }
+    }
+  }
+}
+
+// 🆕 Generación con lagos y menos árboles
+function generateWorld(){
+  if(loadWorld()) return;
+  
+  // Primera pasada: altura base
+  const heights = new Int16Array(WX * WZ);
+  for(let x = 0; x < WX; x++) for(let z = 0; z < WZ; z++){
+    let h = Math.floor(4 + fbm(x*0.05, z*0.05) * 12);
+    heights[z * WX + x] = h;
+  }
+  
+  // 🆕 Lagos: buscar mínimos locales y bajar un poco para crear depresiones
+  const lakeLevel = 6;
+  for(let x = 0; x < WX; x++) for(let z = 0; z < WZ; z++){
+    const h = heights[z * WX + x];
+    // Si la altura está cerca del nivel del lago, es candidata
+    if(h <= lakeLevel + 1 && h >= lakeLevel - 2){
+      // Es un mínimo local si no hay alturas mucho menores alrededor
+      let isLocalMin = true;
+      for(let dx = -2; dx <= 2 && isLocalMin; dx++){
+        for(let dz = -2; dz <= 2 && isLocalMin; dz++){
+          if(dx === 0 && dz === 0) continue;
+          const nx = x + dx, nz = z + dz;
+          if(nx < 0 || nx >= WX || nz < 0 || nz >= WZ) continue;
+          if(heights[nz * WX + nx] < h - 1) isLocalMin = false;
+        }
+      }
+      if(isLocalMin){
+        // Rellenar con agua hasta lakeLevel
+        for(let dx = -2; dx <= 2; dx++){
+          for(let dz = -2; dz <= 2; dz++){
+            const nx = x + dx, nz = z + dz;
+            if(nx < 0 || nx >= WX || nz < 0 || nz >= WZ) continue;
+            const distSq = dx*dx + dz*dz;
+            if(distSq > 4) continue;
+            const nh = heights[nz * WX + nx];
+            if(nh <= lakeLevel){
+              // Bajar terreno un poco para que se forme hueco
+              if(nh > 2){
+                heights[nz * WX + nx] = Math.max(2, nh - 2);
+              }
+            }
           }
-          iArr.push(baseIdx, baseIdx+1, baseIdx+2, baseIdx, baseIdx+2, baseIdx+3);
         }
       }
     }
   }
   
-  gl.bindBuffer(gl.ARRAY_BUFFER, posBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pos), gl.STATIC_DRAW);
-  gl.bindBuffer(gl.ARRAY_BUFFER, normBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(norm), gl.STATIC_DRAW);
-  gl.bindBuffer(gl.ARRAY_BUFFER, uvBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(uvs), gl.STATIC_DRAW);
-  gl.bindBuffer(gl.ARRAY_BUFFER, colBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(cols), gl.STATIC_DRAW);
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(ind), gl.STATIC_DRAW);
+  // Segunda pasada: colocar bloques
+  for(let x = 0; x < WX; x++) for(let z = 0; z < WZ; z++){
+    const h = heights[z * WX + x];
+    for(let y = 0; y <= h; y++){
+      let type = 3;
+      if(y === h) type = 1;
+      else if(y > h - 3) type = 2;
+      blocks[getIdx(x, y, z)] = type;
+    }
+    // 🆕 Rellenar con agua hasta lakeLevel si el terreno está por debajo
+    if(h < lakeLevel){
+      for(let y = h + 1; y <= lakeLevel; y++){
+        blocks[getIdx(x, y, z)] = 8;
+      }
+      // Poner arena/grava en el fondo
+      if(h >= 0) blocks[getIdx(x, h, z)] = 2;
+    }
+  }
+  
+  // 🆕 Tercera pasada: decoración (árboles, flores) con menos densidad
+  for(let x = 0; x < WX; x++) for(let z = 0; z < WZ; z++){
+    const h = heights[z * WX + x];
+    // Si hay agua encima, no poner decoración
+    if(getBlock(x, h + 1, z) === 8) continue;
+    if(h <= 3 || x <= 3 || x >= WX - 3 || z <= 3 || z >= WZ - 3) continue;
+    
+    // 🆕 Menos árboles: treeChance de 0.94 a 0.97
+    const forestNoise = fbm(x*0.08 + 100, z*0.08 + 100);
+    const treeChance = 0.97 - forestNoise * 0.04;
+    
+    if(hash(x, z) > treeChance){
+      const typeHash = hash(x*31 + z*17, z*13 - x*7);
+      let type = 'oak';
+      if(typeHash > 0.66) type = 'pine';
+      else if(typeHash > 0.33) type = 'birch';
+      let nearbyTree = false;
+      for(let dx = -2; dx <= 2 && !nearbyTree; dx++){
+        for(let dz = -2; dz <= 2 && !nearbyTree; dz++){
+          if(dx === 0 && dz === 0) continue;
+          if(getBlock(x+dx, h+1, z+dz) === 4) nearbyTree = true;
+        }
+      }
+      if(!nearbyTree) buildTree(x, z, h, type);
+    }
+    
+    // 🆕 Flores/pasto agrupados por ruido (parches naturales)
+    const flowerPatch = noise(x * 0.15 + 50, z * 0.15 + 50);
+    if(flowerPatch > 0.65 && getBlock(x, h + 1, z) === 0 && hash(x * 11, z * 11) > 0.5){
+      const decorType = hash(x*13, z*17);
+      if(decorType < 0.25) blocks[getIdx(x, h+1, z)] = 15;
+      else if(decorType < 0.5) blocks[getIdx(x, h+1, z)] = 16;
+      else if(decorType < 0.75) blocks[getIdx(x, h+1, z)] = 17;
+      else blocks[getIdx(x, h+1, z)] = 18;
+    }
+  }
+  
+  // 🆕 Casa
+  if(!houseBuilt){
+    let hx = 15, hz = 15;
+    let found = false;
+    for(let tries = 0; tries < 80 && !found; tries++){
+      hx = 10 + Math.floor(Math.random() * (WX - 20));
+      hz = 10 + Math.floor(Math.random() * (WZ - 20));
+      const distFromSpawn = Math.hypot(hx - 32, hz - 32);
+      if(distFromSpawn < 15) continue;
+      if(buildHouse(hx, hz)){ houseBuilt = true; found = true; }
+    }
+    if(!found){
+      for(let x = 10; x < WX - 10 && !found; x += 3){
+        for(let z = 10; z < WZ - 10 && !found; z += 3){
+          if(Math.hypot(x - 32, z - 32) < 15) continue;
+          if(buildHouse(x, z)){ houseBuilt = true; found = true; }
+        }
+      }
+    }
+  }
+  
+  // Tesoro
+  let spawnHeight = 20;
+  while(spawnHeight > 0 && getBlock(32, spawnHeight, 32) === 0) spawnHeight--;
+  let treasureY = Math.max(1, spawnHeight - 3);
+  blocks[getIdx(32, treasureY, 32)] = 10;
+  if(treasureY + 1 < WY) blocks[getIdx(32, treasureY + 1, 32)] = 9;
+  
+  clearSpawnArea(32, 32, 2);
+  
+  let baseY = 0;
+  while(baseY < WY && getBlock(32, baseY, 32) === 0) baseY++;
+  if(baseY > 0) baseY--;
+  for(let dx = -2; dx <= 2; dx++){
+    for(let dz = -2; dz <= 2; dz++){
+      if(getBlock(32+dx, baseY, 32+dz) === 0) blocks[getIdx(32+dx, baseY, 32+dz)] = 3;
+    }
+  }
+}
+
+function resetWorld(){
+  blocks.fill(0);
+  inventory[1]=15;inventory[2]=0;inventory[3]=5;inventory[4]=3;
+  inventory[5]=0;inventory[6]=0;inventory[7]=0;inventory[9]=0;inventory[10]=0;
+  inventory[11]=0;inventory[12]=0;inventory[13]=0;inventory[14]=0;
+  hasSword=false;hasArmor=false;playerHealth=5;zombiesKilled=0;
+  hintIndex=0;legendaryActive=false;npcState='none';npcEntity=null;
+  houseBuilt=false;
+  zombies.length=0;mobs.length=0;particles.length=0;npcSpawnTimer = 0;zombieSpawnTimer = 0;mobSpawnTimer = 0;
+  achievements={};currentTool='hand';
+  saveAchievements();
+  localStorage.removeItem('minicraft_world_v2');
+  generateWorld();
+  for(let i=0;i<blocks.length;i++) if(blocks[i]===8) blocks[i]=0;
+  for(let x=0;x<WX;x++)for(let z=0;z<WZ;z++)for(let y=0;y<=3;y++){
+    if(getBlock(x,y,z)===0||getBlock(x,y,z)===2)blocks[getIdx(x,y,z)]=8;
+  }
+  if(!chunkMeshes || Object.keys(chunkMeshes).length === 0) initChunks();
+  buildAllChunks();
+  
+  player.x=32; player.z=32; player.y = findSafeSpawnY(32, 32, WY - 2);
+  player.vx=0; player.vy=0; player.vz=0;
+  player.yaw=0; player.pitch=0; player.fly=false;
+  swingTimer = 0; swingType = 'idle';
+  
+  document.getElementById('armor-slots').style.display='none';
+  document.querySelectorAll('.armor-slot').forEach(s=>s.classList.remove('filled'));
+  document.getElementById('tool-btn').textContent = '✋';
+  updateHealthUI();updateHotbarUI();updatePotionCounts();
+  spawnNPC();
+  showEventToast("🔄 ¡Mundo Reiniciado!");
+  if(typeof lastTime !== 'undefined') lastTime = performance.now();
+}
+
+// ==========================================
+// ATLAS CON FLORES TRANSPARENTES
+// ==========================================
+const TILE_SIZE = 32;
+const PADDING = 2;
+const TILE_PAD = TILE_SIZE + PADDING * 2;
+const ATLAS_COLS = 8;
+const ATLAS_SIZE = TILE_PAD * ATLAS_COLS;
+
+const atlasCanvas = document.createElement('canvas');
+atlasCanvas.width = ATLAS_SIZE; atlasCanvas.height = ATLAS_SIZE;
+const actx = atlasCanvas.getContext('2d');
+actx.imageSmoothingEnabled = false;
+
+function drawTileHD(x, y, baseR, baseG, baseB, varAmt, type, customDraw) {
+  const ox = x * TILE_PAD + PADDING;
+  const oy = y * TILE_PAD + PADDING;
+  actx.fillStyle = `rgb(${baseR},${baseG},${baseB})`;
+  actx.fillRect(x * TILE_PAD, y * TILE_PAD, TILE_PAD, TILE_PAD);
+  if(customDraw) { customDraw(ox, oy, TILE_SIZE); return; }
+  for(let i=0; i<TILE_SIZE; i++) for(let j=0; j<TILE_SIZE; j++) {
+    let noise = (Math.random()-0.5)*varAmt;
+    let r = baseR+noise, g = baseG+noise, b = baseB+noise;
+    if(type === 'dirt') { if(Math.random() < 0.1) { r -= 20; g -= 20; b -= 20; } }
+    else if(type === 'stone') { if(Math.random() < 0.15) { r += 15; g += 15; b += 15; } if(Math.random() < 0.05) { r -= 25; g -= 25; b -= 25; } }
+    else if(type === 'gold') { if(Math.random() < 0.2) { r = 255; g = 255; b = 200; } }
+    else if(type === 'diamond') { if(Math.random() < 0.15) { r = 255; g = 255; b = 255; } if(Math.random() < 0.1) { r = 0; g = 200; b = 200; } }
+    else if(type === 'water') { if(Math.random() < 0.1) { r += 20; g += 30; b += 50; } }
+    else if(type === 'wool') { if(Math.random() < 0.3) { r = 245; g = 245; b = 245; } }
+    actx.fillStyle = `rgb(${Math.max(0,Math.min(255,r))},${Math.max(0,Math.min(255,g))},${Math.max(0,Math.min(255,b))})`;
+    actx.fillRect(ox+i, oy+j, 1, 1);
+  }
+}
+
+function drawGrassTop(ox, oy, TS) {
+  for(let i=0; i<TS; i++) for(let j=0; j<TS; j++) {
+    const n = Math.random();
+    let r = 75 + n*25, g = 145 + n*35, b = 55 + n*20;
+    if(Math.random() < 0.08) { r += 25; g += 25; b += 15; }
+    if(Math.random() < 0.06) { r -= 20; g -= 25; b -= 10; }
+    actx.fillStyle = `rgb(${r|0},${g|0},${b|0})`;
+    actx.fillRect(ox+i, oy+j, 1, 1);
+  }
+  const tufts = 20 + Math.floor(Math.random()*8);
+  for(let k=0; k<tufts; k++) {
+    const tx = Math.floor(Math.random()*TS);
+    const ty = Math.floor(Math.random()*TS);
+    const th = 2 + Math.floor(Math.random()*3);
+    const shade = Math.random();
+    let r = 105 + shade*30, g = 180 + shade*30, b = 70 + shade*20;
+    for(let dy=0; dy<th; dy++) {
+      const px = tx + (dy===0?0:(Math.random()<0.3?1:0));
+      const py = ty - dy;
+      if(px>=0 && px<TS && py>=0 && py<TS) {
+        actx.fillStyle = `rgb(${r|0},${g|0},${b|0})`;
+        actx.fillRect(ox+px, oy+py, 1, 1);
+      }
+    }
+  }
+  for(let k=0; k<8; k++) {
+    actx.fillStyle = `rgb(200,230,120)`;
+    actx.fillRect(ox+Math.floor(Math.random()*TS), oy+Math.floor(Math.random()*TS), 1, 1);
+  }
+}
+
+function drawGrassSide(ox, oy, TS) {
+  for(let i=0; i<TS; i++) for(let j=0; j<TS; j++) {
+    const n = Math.random();
+    let r = 130 + n*25, g = 95 + n*20, b = 65 + n*15;
+    if(Math.random() < 0.1) { r -= 20; g -= 20; b -= 20; }
+    actx.fillStyle = `rgb(${r|0},${g|0},${b|0})`;
+    actx.fillRect(ox+i, oy+j, 1, 1);
+  }
+  for(let i=0; i<TS; i++) {
+    const grassHeight = 5 + Math.floor(Math.random()*3);
+    for(let j=0; j<grassHeight; j++) {
+      const n = Math.random();
+      let r = 75 + n*25, g = 145 + n*35, b = 55 + n*20;
+      if(j === grassHeight-1) { r -= 15; g -= 20; b -= 10; }
+      actx.fillStyle = `rgb(${r|0},${g|0},${b|0})`;
+      actx.fillRect(ox+i, oy+j, 1, 1);
+    }
+  }
+}
+
+function drawLeaves(ox, oy, TS) {
+  for(let i=0; i<TS; i++) for(let j=0; j<TS; j++) {
+    const n = Math.random();
+    let r = 45 + n*40, g = 110 + n*50, b = 40 + n*25;
+    if(Math.random() < 0.15) { r += 30; g += 40; b += 15; }
+    if(Math.random() < 0.12) { r -= 20; g -= 30; b -= 15; }
+    actx.fillStyle = `rgb(${r|0},${g|0},${b|0})`;
+    actx.fillRect(ox+i, oy+j, 1, 1);
+  }
+}
+
+function drawWood(ox, oy, TS) {
+  for(let i=0; i<TS; i++) for(let j=0; j<TS; j++) {
+    const n = Math.random();
+    let r = 100 + n*25, g = 70 + n*20, b = 40 + n*15;
+    if(j % 5 === 0) { r -= 25; g -= 20; b -= 10; }
+    actx.fillStyle = `rgb(${r|0},${g|0},${b|0})`;
+    actx.fillRect(ox+i, oy+j, 1, 1);
+  }
+}
+
+// 🆕 FLORES CON FONDO TRANSPARENTE REAL (para discard)
+function drawFlowerRed(ox, oy, TS) {
+  actx.clearRect(ox, oy, TS, TS);
+  actx.fillStyle = 'rgb(60,120,40)';
+  actx.fillRect(ox + TS/2 - 1, oy + TS*0.6, 2, TS*0.4);
+  actx.fillStyle = 'rgb(220,30,30)';
+  for(let k=0; k<5; k++){
+    const a = (k / 5) * Math.PI * 2;
+    const px = ox + TS/2 + Math.cos(a) * 4;
+    const py = oy + TS*0.4 + Math.sin(a) * 4;
+    actx.beginPath(); actx.arc(px, py, 3, 0, Math.PI*2); actx.fill();
+  }
+  actx.fillStyle = 'rgb(255,220,50)';
+  actx.beginPath(); actx.arc(ox + TS/2, oy + TS*0.4, 2, 0, Math.PI*2); actx.fill();
+}
+
+function drawFlowerYellow(ox, oy, TS) {
+  actx.clearRect(ox, oy, TS, TS);
+  actx.fillStyle = 'rgb(60,120,40)';
+  actx.fillRect(ox + TS/2 - 1, oy + TS*0.6, 2, TS*0.4);
+  actx.fillStyle = 'rgb(240,220,30)';
+  for(let k=0; k<5; k++){
+    const a = (k / 5) * Math.PI * 2;
+    const px = ox + TS/2 + Math.cos(a) * 4;
+    const py = oy + TS*0.4 + Math.sin(a) * 4;
+    actx.beginPath(); actx.arc(px, py, 3, 0, Math.PI*2); actx.fill();
+  }
+  actx.fillStyle = 'rgb(180,120,20)';
+  actx.beginPath(); actx.arc(ox + TS/2, oy + TS*0.4, 2, 0, Math.PI*2); actx.fill();
+}
+
+function drawTallGrass(ox, oy, TS) {
+  actx.clearRect(ox, oy, TS, TS);
+  for(let k=0; k<12; k++){
+    const x = ox + Math.random() * TS;
+    const h = TS*0.4 + Math.random() * TS*0.4;
+    const shade = Math.random();
+    let r = 70 + shade*40, g = 140 + shade*50, b = 50 + shade*25;
+    actx.fillStyle = `rgb(${r|0},${g|0},${b|0})`;
+    actx.fillRect(x, oy + TS - h, 1 + Math.floor(Math.random()*2), h);
+  }
+}
+
+function drawMushroom(ox, oy, TS) {
+  actx.clearRect(ox, oy, TS, TS);
+  actx.fillStyle = 'rgb(230,220,200)';
+  actx.fillRect(ox + TS/2 - 2, oy + TS*0.55, 4, TS*0.4);
+  actx.fillStyle = 'rgb(200,50,50)';
+  actx.beginPath(); actx.arc(ox + TS/2, oy + TS*0.5, 7, Math.PI, 0); actx.fill();
+  actx.fillRect(ox + TS/2 - 7, oy + TS*0.5, 14, 2);
+  actx.fillStyle = 'rgb(255,255,255)';
+  actx.beginPath(); actx.arc(ox + TS/2 - 3, oy + TS*0.42, 1.5, 0, Math.PI*2); actx.fill();
+  actx.beginPath(); actx.arc(ox + TS/2 + 3, oy + TS*0.44, 1.5, 0, Math.PI*2); actx.fill();
+}
+
+drawTileHD(0, 0, 90, 154, 54, 0, 'grass', drawGrassTop);
+drawTileHD(1, 0, 134, 96, 67, 25, 'dirt');
+drawTileHD(2, 0, 128, 128, 130, 25, 'stone');
+drawTileHD(3, 0, 100, 70, 40, 0, 'wood', drawWood);
+drawTileHD(0, 1, 60, 110, 45, 0, 'leaves', drawLeaves);
+drawTileHD(1, 1, 130, 95, 65, 0, 'grass', drawGrassSide);
+drawTileHD(2, 1, 217, 203, 153, 15, 'stone');
+drawTileHD(3, 1, 170, 128, 80, 20, 'wood');
+drawTileHD(4, 0, 255, 215, 0, 10, 'gold');
+drawTileHD(5, 0, 0, 255, 255, 10, 'diamond');
+drawTileHD(4, 1, 80, 140, 255, 20, 'water');
+drawTileHD(5, 1, 220, 60, 60, 20, 'stone');
+drawTileHD(7, 0, 60, 80, 220, 20, 'stone');
+drawTileHD(7, 1, 230, 230, 210, 25, 'stone');
+drawTileHD(6, 0, 0, 255, 255, 0, 'diamond');
+drawTileHD(6, 1, 245, 245, 245, 10, 'wool');
+// 🆕 Flores con fondo transparente (crossed quads)
+drawTileHD(0, 2, 0, 0, 0, 0, 'grass', drawFlowerRed);
+drawTileHD(1, 2, 0, 0, 0, 0, 'grass', drawFlowerYellow);
+drawTileHD(2, 2, 0, 0, 0, 0, 'grass', drawTallGrass);
+drawTileHD(3, 2, 0, 0, 0, 0, 'grass', drawMushroom);
+
+const atlasURL = atlasCanvas.toDataURL();
+
+// ==========================================
+// CIELO
+// ==========================================
+function makeSunTexture(){
+  const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.15, 'rgba(255,250,200,1)');
+  g.addColorStop(0.35, 'rgba(255,230,120,0.9)');
+  g.addColorStop(0.6, 'rgba(255,180,50,0.4)');
+  g.addColorStop(1, 'rgba(255,150,0,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64);
+  return c;
+}
+function makeMoonTexture(){
+  const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.4, 'rgba(230,235,245,1)');
+  g.addColorStop(0.5, 'rgba(200,210,230,0.8)');
+  g.addColorStop(0.7, 'rgba(180,195,225,0.3)');
+  g.addColorStop(1, 'rgba(160,180,220,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64);
+  ctx.fillStyle = 'rgba(160,170,190,0.5)';
+  const craters = [[22,25,3],[37,30,2],[30,40,2.5],[42,22,1.5],[20,42,2],[35,17,1.5]];
+  for(const [cx,cy,cr] of craters){ ctx.beginPath(); ctx.arc(cx, cy, cr, 0, Math.PI*2); ctx.fill(); }
+  return c;
+}
+function makeCloudTexture(){
+  const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+  const ctx = c.getContext('2d');
+  for(let i=0; i<15; i++){
+    const cx = 10 + Math.random()*44, cy = 20 + Math.random()*24, r = 4 + Math.random()*9;
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+    const a = 0.15 + Math.random()*0.25;
+    g.addColorStop(0, `rgba(255,255,255,${a})`);
+    g.addColorStop(0.6, `rgba(240,245,255,${a*0.6})`);
+    g.addColorStop(1, 'rgba(230,240,255,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.fill();
+  }
+  return c;
+}
+
+// ==========================================
+// WEBGL
+// ==========================================
+const canvas = document.getElementById('gameCanvas');
+const gl = canvas.getContext('webgl',{antialias:false,alpha:false,powerPreference:'high-performance'});
+if(!gl){alert('Tu navegador no soporta WebGL');}
+
+// 🆕 SHADER PRINCIPAL con discard para transparencia
+const vsSource = `
+  attribute vec3 aPos; attribute vec3 aNorm; attribute vec2 aUV; attribute vec3 aColor;
+  uniform mat4 uProj,uView; varying vec2 vUV; varying vec3 vColor; varying vec3 vNorm;
+  varying vec3 vWorldPos; varying float vFogDepth;
+  void main(){
+    vUV=aUV;vColor=aColor;vNorm=aNorm;
+    vec4 worldPos = vec4(aPos, 1.0);
+    vec4 viewPos = uView * worldPos;
+    vWorldPos = worldPos.xyz;
+    vFogDepth = -viewPos.z;
+    gl_Position=uProj*viewPos;
+  }
+`;
+// 🆕 CON if(t.a < 0.1) discard;
+const fsSource = `
+  precision mediump float;
+  uniform sampler2D uTex; varying vec2 vUV; varying vec3 vColor; varying vec3 vNorm;
+  varying vec3 vWorldPos; varying float vFogDepth;
+  uniform vec3 uLightColor; uniform float uAlpha; uniform vec3 uFogColor;
+  void main(){
+    vec4 t = texture2D(uTex, vUV);
+    if (t.a < 0.1) discard;
+    float l = 0.5;
+    if (vNorm.y > 0.5) l = 1.0;
+    else if (vNorm.y < -0.5) l = 0.4;
+    else l = 0.7 + 0.1 * abs(vNorm.x);
+    vec3 litColor = t.rgb * vColor * l * uLightColor;
+    float fogFactor = smoothstep(35.0, 60.0, vFogDepth);
+    vec3 finalColor = mix(litColor, uFogColor, fogFactor);
+    gl_FragColor = vec4(finalColor, uAlpha);
+  }
+`;
+
+const mobVS = `
+  attribute vec3 aPos; attribute vec3 aColor;
+  uniform mat4 uProj,uView; varying vec3 vColor; varying float vFogDepth;
+  void main(){
+    vColor = aColor;
+    vec4 viewPos = uView * vec4(aPos, 1.0);
+    vFogDepth = -viewPos.z;
+    gl_Position = uProj * viewPos;
+  }
+`;
+const mobFS = `
+  precision mediump float;
+  varying vec3 vColor; varying float vFogDepth;
+  uniform vec3 uLightColor; uniform vec3 uFogColor;
+  void main(){
+    vec3 lit = vColor * uLightColor;
+    float fog = smoothstep(35.0, 60.0, vFogDepth);
+    vec3 final = mix(lit, uFogColor, fog);
+    gl_FragColor = vec4(final, 1.0);
+  }
+`;
+
+const skyVS = `
+  attribute vec3 aPos; attribute vec2 aUV;
+  uniform mat4 uProj,uView;
+  varying vec2 vUV;
+  void main(){ vUV = aUV; gl_Position = uProj * uView * vec4(aPos, 1.0); }
+`;
+const skyFS = `
+  precision mediump float;
+  uniform sampler2D uTex; uniform vec4 uTint; uniform float uAlpha;
+  varying vec2 vUV;
+  void main(){
+    vec4 t = texture2D(uTex, vUV);
+    float lum = dot(t.rgb, vec3(0.299, 0.587, 0.114));
+    float finalA = max(t.a * uTint.a, lum * t.rgb.r * 0.8);
+    if(finalA < 0.01) discard;
+    gl_FragColor = vec4(t.rgb * uTint.rgb * 1.5, finalA * uAlpha);
+  }
+`;
+
+function compileShader(t,s){const sh=gl.createShader(t);gl.shaderSource(sh,s);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(sh));return sh;}
+const prog = gl.createProgram();
+gl.attachShader(prog,compileShader(gl.VERTEX_SHADER,vsSource));
+gl.attachShader(prog,compileShader(gl.FRAGMENT_SHADER,fsSource));
+gl.linkProgram(prog);
+
+const mobProg = gl.createProgram();
+gl.attachShader(mobProg,compileShader(gl.VERTEX_SHADER,mobVS));
+gl.attachShader(mobProg,compileShader(gl.FRAGMENT_SHADER,mobFS));
+gl.linkProgram(mobProg);
+
+const skyProg = gl.createProgram();
+gl.attachShader(skyProg,compileShader(gl.VERTEX_SHADER,skyVS));
+gl.attachShader(skyProg,compileShader(gl.FRAGMENT_SHADER,skyFS));
+gl.linkProgram(skyProg);
+
+const aPos=gl.getAttribLocation(prog,"aPos"),aNorm=gl.getAttribLocation(prog,"aNorm"),aUV=gl.getAttribLocation(prog,"aUV"),aColor=gl.getAttribLocation(prog,"aColor");
+const uProj=gl.getUniformLocation(prog,"uProj"),uView=gl.getUniformLocation(prog,"uView"),uTex=gl.getUniformLocation(prog,"uTex");
+const uLightColor=gl.getUniformLocation(prog,"uLightColor"),uAlpha=gl.getUniformLocation(prog,"uAlpha");
+const uFogColor=gl.getUniformLocation(prog,"uFogColor");
+
+const mobPosLoc = gl.getAttribLocation(mobProg, "aPos");
+const mobColorLoc = gl.getAttribLocation(mobProg, "aColor");
+const mobProjLoc = gl.getUniformLocation(mobProg, "uProj");
+const mobViewLoc = gl.getUniformLocation(mobProg, "uView");
+const mobLightLoc = gl.getUniformLocation(mobProg, "uLightColor");
+const mobFogLoc = gl.getUniformLocation(mobProg, "uFogColor");
+
+const skyPosBuf = gl.createBuffer();
+const skyUVBuf = gl.createBuffer();
+const skyIdxBuf = gl.createBuffer();
+const skyPosLoc = gl.getAttribLocation(skyProg, "aPos");
+const skyUVLoc = gl.getAttribLocation(skyProg, "aUV");
+const skyProjLoc = gl.getUniformLocation(skyProg, "uProj");
+const skyViewLoc = gl.getUniformLocation(skyProg, "uView");
+const skyTexLoc = gl.getUniformLocation(skyProg, "uTex");
+const skyTintLoc = gl.getUniformLocation(skyProg, "uTint");
+const skyAlphaLoc = gl.getUniformLocation(skyProg, "uAlpha");
+
+function createTexture(canvas){
+  const t = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  return t;
+}
+const sunTexture = createTexture(makeSunTexture());
+const moonTexture = createTexture(makeMoonTexture());
+const cloudTexture = createTexture(makeCloudTexture());
+
+const tex = gl.createTexture();
+gl.bindTexture(gl.TEXTURE_2D,tex);
+const img = new Image();
+img.onload=()=>{
+  gl.bindTexture(gl.TEXTURE_2D,tex);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+};
+img.src=atlasURL;
+
+// ==========================================
+// CHUNKING CON CROSSED QUADS PARA FLORES
+// ==========================================
+const CHUNK_SIZE = 16;
+const CHUNKS_X = WX / CHUNK_SIZE;
+const CHUNKS_Z = WZ / CHUNK_SIZE;
+const chunkMeshes = {};
+
+function chunkKey(cx, cz){ return cx + ',' + cz; }
+
+function initChunks(){
+  for(let cx = 0; cx < CHUNKS_X; cx++){
+    for(let cz = 0; cz < CHUNKS_Z; cz++){
+      const key = chunkKey(cx, cz);
+      chunkMeshes[key] = {
+        pos: [], norm: [], uvs: [], cols: [], ind: [],
+        posBuf: gl.createBuffer(), normBuf: gl.createBuffer(),
+        uvBuf: gl.createBuffer(), colBuf: gl.createBuffer(),
+        idxBuf: gl.createBuffer(),
+        vertexCount: 0, dirty: true,
+        cx, cz
+      };
+    }
+  }
+}
+
+const FACES=[
+  {n:[1,0,0],v:[[1,0,1],[1,0,0],[1,1,0],[1,1,1]],u:[0,0,1,0,1,1,0,1],s:0.8},
+  {n:[-1,0,0],v:[[0,0,0],[0,0,1],[0,1,1],[0,1,0]],u:[0,0,1,0,1,1,0,1],s:0.8},
+  {n:[0,1,0],v:[[0,1,1],[1,1,1],[1,1,0],[0,1,0]],u:[0,0,1,0,1,1,0,1],s:1.0},
+  {n:[0,-1,0],v:[[0,0,0],[1,0,0],[1,0,1],[0,0,1]],u:[0,0,1,0,1,1,0,1],s:0.5},
+  {n:[0,0,1],v:[[0,0,1],[1,0,1],[1,1,1],[0,1,1]],u:[0,0,1,0,1,1,0,1],s:0.7},
+  {n:[0,0,-1],v:[[1,0,0],[0,0,0],[0,1,0],[1,1,0]],u:[0,0,1,0,1,1,0,1],s:0.7}
+];
+
+const DECOR_BLOCKS = new Set([15, 16, 17, 18]);
+
+function getBlockTile(b, faceIdx){
+  if(b === 1){
+    if(faceIdx === 2) return {tx:0, ty:0};
+    if(faceIdx === 3) return {tx:1, ty:0};
+    return {tx:1, ty:1};
+  }
+  if(b===2) return {tx:1,ty:0};
+  if(b===3) return {tx:2,ty:0};
+  if(b===4) return {tx:3,ty:0};
+  if(b===5) return {tx:0,ty:1};
+  if(b===6) return {tx:1,ty:1};
+  if(b===7) return {tx:2,ty:1};
+  if(b===8) return {tx:4,ty:1};
+  if(b===9) return {tx:4,ty:0};
+  if(b===10) return {tx:6,ty:0};
+  if(b===11) return {tx:5,ty:1};
+  if(b===12) return {tx:7,ty:1};
+  if(b===13) return {tx:7,ty:0};
+  if(b===14) return {tx:6,ty:1};
+  if(b===15) return {tx:0,ty:2};
+  if(b===16) return {tx:1,ty:2};
+  if(b===17) return {tx:2,ty:2};
+  if(b===18) return {tx:3,ty:2};
+  return {tx:0,ty:0};
+}
+
+function tileToUV(tx, ty, u, v){
+  const px = tx * TILE_PAD + PADDING + u * TILE_SIZE;
+  const py = ty * TILE_PAD + PADDING + (1 - v) * TILE_SIZE;
+  return [px / ATLAS_SIZE, py / ATLAS_SIZE];
+}
+
+// 🆕 Crossed quads para flores/pasto
+function buildCrossedQuads(cm, x, y, z, tile){
+  const cx = x + 0.5, cz = z + 0.5;
+  const size = 0.45;
+  const yBottom = y, yTop = y + 1;
+  const diag1 = [[-size, 0, -size], [size, 0, size], [size, 1, size], [-size, 1, -size]];
+  const diag2 = [[-size, 0, size], [size, 0, -size], [size, 1, -size], [-size, 1, size]];
+  const planes = [diag1, diag2];
+  for(const plane of planes){
+    for(let side = 0; side < 2; side++){
+      const baseIdx = cm.pos.length / 3;
+      const [uu0, vv0] = tileToUV(tile.tx, tile.ty, 0, 0);
+      const [uu1, vv1] = tileToUV(tile.tx, tile.ty, 1, 1);
+      const uvOrder = side === 0
+        ? [[uu0,vv0],[uu1,vv0],[uu1,vv1],[uu0,vv1]]
+        : [[uu1,vv0],[uu0,vv0],[uu0,vv1],[uu1,vv1]];
+      const vOrder = side === 0 ? [0,1,2,3] : [1,0,3,2];
+      const nz = side === 0 ? 1 : -1;
+      for(let i = 0; i < 4; i++){
+        const v = plane[vOrder[i]];
+        cm.pos.push(cx + v[0], y + v[1], cz + v[2]);
+        cm.norm.push(0.5, 0.3, nz*0.5);
+        cm.uvs.push(uvOrder[i][0], uvOrder[i][1]);
+        cm.cols.push(1, 1, 1);
+      }
+      if(side === 0){
+        cm.ind.push(baseIdx,baseIdx+1,baseIdx+2,baseIdx,baseIdx+2,baseIdx+3);
+      } else {
+        cm.ind.push(baseIdx,baseIdx+2,baseIdx+1,baseIdx,baseIdx+3,baseIdx+2);
+      }
+    }
+  }
+}
+
+function buildChunk(cx, cz){
+  const key = chunkKey(cx, cz);
+  const cm = chunkMeshes[key];
+  if(!cm) return;
+  cm.pos.length = 0; cm.norm.length = 0; cm.uvs.length = 0; cm.cols.length = 0; cm.ind.length = 0;
+  const x0 = cx * CHUNK_SIZE, x1 = Math.min(x0 + CHUNK_SIZE, WX);
+  const z0 = cz * CHUNK_SIZE, z1 = Math.min(z0 + CHUNK_SIZE, WZ);
+  for(let x = x0; x < x1; x++) for(let z = z0; z < z1; z++) for(let y = 0; y < WY; y++){
+    let b = getBlock(x, y, z); if(b === 0) continue;
+    const isWater = (b === 8);
+    const isDecor = DECOR_BLOCKS.has(b);
+    
+    // 🆕 Crossed quads para decoraciones
+    if(isDecor){
+      const tile = getBlockTile(b, 2);
+      buildCrossedQuads(cm, x, y, z, tile);
+      continue;
+    }
+    
+    for(let f = 0; f < 6; f++){
+      let face = FACES[f];
+      const nb = getBlock(x+face.n[0], y+face.n[1], z+face.n[2]);
+      if(nb !== 0 && !(isWater && nb === 8) && !DECOR_BLOCKS.has(nb)) continue;
+      if(nb !== 0 && !isWater && DECOR_BLOCKS.has(nb)) continue;
+      const tile = getBlockTile(b, f);
+      let baseIdx = cm.pos.length / 3;
+      for(let i = 0; i < 4; i++){
+        cm.pos.push(x+face.v[i][0], y+face.v[i][1], z+face.v[i][2]);
+        cm.norm.push(face.n[0], face.n[1], face.n[2]);
+        const [uu, vv] = tileToUV(tile.tx, tile.ty, face.u[i*2], face.u[i*2+1]);
+        cm.uvs.push(uu, vv);
+        let c = face.s;
+        if(isWater) cm.cols.push(0.5, 0.7, 1.0); else cm.cols.push(c, c, c);
+      }
+      cm.ind.push(baseIdx, baseIdx+1, baseIdx+2, baseIdx, baseIdx+2, baseIdx+3);
+    }
+  }
+  cm.vertexCount = cm.ind.length;
+  gl.bindBuffer(gl.ARRAY_BUFFER, cm.posBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(cm.pos), gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, cm.normBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(cm.norm), gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, cm.uvBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(cm.uvs), gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, cm.colBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(cm.cols), gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, cm.idxBuf); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(cm.ind), gl.STATIC_DRAW);
+  cm.dirty = false;
+}
+
+function buildAllChunks(){ for(const k in chunkMeshes) buildChunk(chunkMeshes[k].cx, chunkMeshes[k].cz); }
+function markChunkDirty(cx, cz){ const key = chunkKey(cx, cz); if(chunkMeshes[key]) chunkMeshes[key].dirty = true; }
+function markBlockDirty(x, z){
+  const cx = Math.floor(x / CHUNK_SIZE), cz = Math.floor(z / CHUNK_SIZE);
+  markChunkDirty(cx, cz);
+  if(x % CHUNK_SIZE === 0 && cx > 0) markChunkDirty(cx - 1, cz);
+  if(x % CHUNK_SIZE === CHUNK_SIZE - 1 && cx < CHUNKS_X - 1) markChunkDirty(cx + 1, cz);
+  if(z % CHUNK_SIZE === 0 && cz > 0) markChunkDirty(cx, cz - 1);
+  if(z % CHUNK_SIZE === CHUNK_SIZE - 1 && cz < CHUNKS_Z - 1) markChunkDirty(cx, cz + 1);
+}
+
+initChunks(); 
+// ==========================================
+// BATCH ESTRELLAS Y NUBES
+// ==========================================
+const STAR_COUNT = 60;
+const CLOUD_COUNT = 10;
+
+const starsBatch = {
+  pos: new Float32Array(STAR_COUNT * 4 * 3),
+  uv: new Float32Array(STAR_COUNT * 4 * 2),
+  idx: new Uint16Array(STAR_COUNT * 6),
+  posBuf: gl.createBuffer(),
+  uvBuf: gl.createBuffer(),
+  idxBuf: gl.createBuffer(),
+  data: []
+};
+for(let i = 0; i < STAR_COUNT; i++){
+  const theta = Math.random() * Math.PI * 2;
+  const phi = Math.acos(2 * Math.random() - 1);
+  if(phi > Math.PI * 0.55) { i--; continue; }
+  starsBatch.data.push({
+    x: 80 * Math.sin(phi) * Math.cos(theta),
+    y: 80 * Math.cos(phi),
+    z: 80 * Math.sin(phi) * Math.sin(theta),
+    size: 0.4 + Math.random() * 0.8,
+    twinkle: Math.random() * Math.PI * 2
+  });
+}
+for(let i = 0; i < STAR_COUNT; i++){
+  const base = i * 4;
+  starsBatch.idx[i*6+0] = base; starsBatch.idx[i*6+1] = base+1; starsBatch.idx[i*6+2] = base+2;
+  starsBatch.idx[i*6+3] = base; starsBatch.idx[i*6+4] = base+2; starsBatch.idx[i*6+5] = base+3;
+  starsBatch.uv[i*8+0] = 0; starsBatch.uv[i*8+1] = 0;
+  starsBatch.uv[i*8+2] = 1; starsBatch.uv[i*8+3] = 0;
+  starsBatch.uv[i*8+4] = 1; starsBatch.uv[i*8+5] = 1;
+  starsBatch.uv[i*8+6] = 0; starsBatch.uv[i*8+7] = 1;
+}
+
+const cloudsBatch = {
+  pos: new Float32Array(CLOUD_COUNT * 4 * 3),
+  uv: new Float32Array(CLOUD_COUNT * 4 * 2),
+  idx: new Uint16Array(CLOUD_COUNT * 6),
+  posBuf: gl.createBuffer(),
+  uvBuf: gl.createBuffer(),
+  idxBuf: gl.createBuffer(),
+  data: []
+};
+for(let i = 0; i < CLOUD_COUNT; i++){
+  cloudsBatch.data.push({
+    x: Math.random() * 200 - 100,
+    y: 45 + Math.random() * 15,
+    z: Math.random() * 200 - 100,
+    size: 15 + Math.random() * 20,
+    speed: 0.5 + Math.random() * 1.0
+  });
+}
+for(let i = 0; i < CLOUD_COUNT; i++){
+  const base = i * 4;
+  cloudsBatch.idx[i*6+0] = base; cloudsBatch.idx[i*6+1] = base+1; cloudsBatch.idx[i*6+2] = base+2;
+  cloudsBatch.idx[i*6+3] = base; cloudsBatch.idx[i*6+4] = base+2; cloudsBatch.idx[i*6+5] = base+3;
+  cloudsBatch.uv[i*8+0] = 0; cloudsBatch.uv[i*8+1] = 0;
+  cloudsBatch.uv[i*8+2] = 1; cloudsBatch.uv[i*8+3] = 0;
+  cloudsBatch.uv[i*8+4] = 1; cloudsBatch.uv[i*8+5] = 1;
+  cloudsBatch.uv[i*8+6] = 0; cloudsBatch.uv[i*8+7] = 1;
+}
+
+function updateStarsBatch(){
+  const camRightX = Math.cos(player.yaw), camRightZ = -Math.sin(player.yaw);
+  const angle = timeOfDay * Math.PI * 2;
+  const cs = Math.cos(angle), sn = Math.sin(angle);
+  for(let i = 0; i < STAR_COUNT; i++){
+    const s = starsBatch.data[i];
+    const rx = s.x * cs - s.z * sn;
+    const rz = s.x * sn + s.z * cs;
+    const twinkle = 0.5 + 0.5 * Math.sin(timeOfDay * 20 + s.twinkle);
+    const size = s.size * (0.8 + twinkle * 0.4);
+    const wx = player.x + rx, wy = player.y + s.y, wz = player.z + rz;
+    const h = size * 0.5;
+    const b = i * 12;
+    starsBatch.pos[b+0] = wx - camRightX*h; starsBatch.pos[b+1] = wy - h; starsBatch.pos[b+2] = wz - camRightZ*h;
+    starsBatch.pos[b+3] = wx + camRightX*h; starsBatch.pos[b+4] = wy - h; starsBatch.pos[b+5] = wz + camRightZ*h;
+    starsBatch.pos[b+6] = wx + camRightX*h; starsBatch.pos[b+7] = wy + h; starsBatch.pos[b+8] = wz + camRightZ*h;
+    starsBatch.pos[b+9] = wx - camRightX*h; starsBatch.pos[b+10] = wy + h; starsBatch.pos[b+11] = wz - camRightZ*h;
+  }
+  gl.bindBuffer(gl.ARRAY_BUFFER, starsBatch.posBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, starsBatch.pos, gl.DYNAMIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, starsBatch.uvBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, starsBatch.uv, gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, starsBatch.idxBuf);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, starsBatch.idx, gl.STATIC_DRAW);
+}
+
+function updateCloudsBatch(){
+  const camRightX = Math.cos(player.yaw), camRightZ = -Math.sin(player.yaw);
+  for(let i = 0; i < CLOUD_COUNT; i++){
+    const c = cloudsBatch.data[i];
+    const wx = player.x + c.x, wy = player.y + c.y, wz = player.z + c.z;
+    const h = c.size * 0.5;
+    const b = i * 12;
+    cloudsBatch.pos[b+0] = wx - camRightX*h; cloudsBatch.pos[b+1] = wy - h; cloudsBatch.pos[b+2] = wz - camRightZ*h;
+    cloudsBatch.pos[b+3] = wx + camRightX*h; cloudsBatch.pos[b+4] = wy - h; cloudsBatch.pos[b+5] = wz + camRightZ*h;
+    cloudsBatch.pos[b+6] = wx + camRightX*h; cloudsBatch.pos[b+7] = wy + h; cloudsBatch.pos[b+8] = wz + camRightZ*h;
+    cloudsBatch.pos[b+9] = wx - camRightX*h; cloudsBatch.pos[b+10] = wy + h; cloudsBatch.pos[b+11] = wz - camRightZ*h;
+  }
+  gl.bindBuffer(gl.ARRAY_BUFFER, cloudsBatch.posBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, cloudsBatch.pos, gl.DYNAMIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, cloudsBatch.uvBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, cloudsBatch.uv, gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, cloudsBatch.idxBuf);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, cloudsBatch.idx, gl.STATIC_DRAW);
+}
+
+// ==========================================
+// VIEWMODEL / MOBS BUFFERS
+// ==========================================
+const viewmodelPos = gl.createBuffer();
+const viewmodelCol = gl.createBuffer();
+const viewmodelIdx = gl.createBuffer();
+let swingTimer = 0;
+let swingType = 'idle';
+
+const mobRenderPosBuf = gl.createBuffer();
+const mobRenderColBuf = gl.createBuffer();
+const mobRenderIdxBuf = gl.createBuffer();
+
+// ==========================================
+// MOBS
+// ==========================================
+const mobs = [];
+let mobSpawnTimer = 0;
+
+const MOB_TYPES = {
+  cow: { hp: 4, speed: 0.8, size: 0.5, color: [0.95, 0.95, 0.95], spotColor: [0.1, 0.1, 0.1], drops: {12: 1, 2: 1} },
+  chicken: { hp: 2, speed: 1.5, size: 0.3, color: [1, 0.95, 0.85], beakColor: [1, 0.6, 0], drops: {12: 1} },
+  sheep: { hp: 3, speed: 1.0, size: 0.45, color: [0.98, 0.98, 0.98], faceColor: [0.2, 0.2, 0.2], drops: {14: 2} }
+};
+
+function spawnMob(type){
+  let x, z, y, tries = 0;
+  do {
+    x = Math.floor(Math.random()*WX); z = Math.floor(Math.random()*WZ);
+    y = WY-1;
+    while(y > 0 && getBlock(x, y, z) === 0) y--;
+    tries++;
+  } while(tries < 20 && (getBlock(x, y+1, z) !== 0 || y < 2 || getBlock(x, y, z) === 8));
+  const mt = MOB_TYPES[type];
+  mobs.push({ type, x: x+0.5, y: y+1, z: z+0.5, hp: mt.hp, maxHp: mt.hp, angle: Math.random()*Math.PI*2, walkTime: Math.random()*10, wanderTimer: 2 + Math.random()*3, vy: 0 });
+}
+
+function mobTryJump(mob, dt){
+  const fx = mob.x + Math.sin(mob.angle) * 0.7;
+  const fz = mob.z + Math.cos(mob.angle) * 0.7;
+  const blockFront = getBlock(Math.floor(fx), Math.floor(mob.y), Math.floor(fz));
+  const blockFrontAbove = getBlock(Math.floor(fx), Math.floor(mob.y) + 1, Math.floor(fz));
+  const blockHere = getBlock(Math.floor(mob.x), Math.floor(mob.y) - 0.1, Math.floor(mob.z));
+  if(blockFront !== 0 && blockFrontAbove === 0 && blockHere !== 0) mob.vy = 5.5;
+  mob.vy -= 25 * dt;
+  mob.y += mob.vy * dt;
+  const groundY = Math.floor(mob.y);
+  if(getBlock(Math.floor(mob.x), groundY, Math.floor(mob.z)) !== 0){ mob.y = groundY + 1; mob.vy = 0; }
+}
+
+function updateMobs(dt){
+  mobSpawnTimer += dt;
+  if(mobSpawnTimer > 6 && mobs.length < 12){
+    mobSpawnTimer = 0;
+    const types = ['cow', 'chicken', 'sheep'];
+    spawnMob(types[Math.floor(Math.random()*types.length)]);
+  }
+  for(let i = mobs.length - 1; i >= 0; i--){
+    const mob = mobs[i];
+    mob.walkTime += dt * 4;
+    mob.wanderTimer -= dt;
+    if(mob.wanderTimer <= 0){ mob.wanderTimer = 2 + Math.random() * 4; mob.angle = Math.random() * Math.PI * 2; }
+    const mt = MOB_TYPES[mob.type];
+    const spd = mt.speed * dt;
+    const nx = mob.x + Math.sin(mob.angle) * spd;
+    const nz = mob.z + Math.cos(mob.angle) * spd;
+    if(getBlock(Math.floor(nx), Math.floor(mob.y), Math.floor(mob.z)) === 0) mob.x = nx;
+    else mob.angle += Math.PI / 2;
+    if(getBlock(Math.floor(mob.x), Math.floor(mob.y), Math.floor(nz)) === 0) mob.z = nz;
+    else mob.angle += Math.PI / 2;
+    mobTryJump(mob, dt);
+    if(mob.x < 1) mob.x = 1; if(mob.x > WX-2) mob.x = WX-2;
+    if(mob.z < 1) mob.z = 1; if(mob.z > WZ-2) mob.z = WZ-2;
+  }
 }
 
 // ==========================================
 // PARTÍCULAS
 // ==========================================
 const particles = [];
-function spawnParticles(bx, by, bz, colorR, colorG, colorB, amount=12) {
-  for(let i=0; i<amount; i++) {
-    particles.push({
-      x: bx + 0.5 + (Math.random()-0.5), y: by + 0.5 + (Math.random()-0.5), z: bz + 0.5 + (Math.random()-0.5),
-      vx: (Math.random()-0.5)*6, vy: Math.random()*8 + 3, vz: (Math.random()-0.5)*6,
-      life: 1.5, r: colorR, g: colorG, b: colorB
-    });
+function spawnParticles(bx,by,bz,r,g,b,amount=12){
+  for(let i=0;i<amount && particles.length < 150;i++){
+    particles.push({x:bx+0.5+(Math.random()-0.5),y:by+0.5+(Math.random()-0.5),z:bz+0.5+(Math.random()-0.5),vx:(Math.random()-0.5)*6,vy:Math.random()*8+3,vz:(Math.random()-0.5)*6,life:1.5,r,g,b});
   }
 }
 
@@ -419,460 +1363,1715 @@ function spawnParticles(bx, by, bz, colorR, colorG, colorB, amount=12) {
 // ==========================================
 const zombies = [];
 let zombieSpawnTimer = 0;
-function spawnZombie() {
-  let x, z, y, tries = 0;
-  do {
-    x = Math.floor(Math.random() * WX); z = Math.floor(Math.random() * WZ);
-    y = WY - 1;
-    while(y > 0 && getBlock(x, y, z) === 0) y--;
+
+function zombieMove(zb, mx, mz){
+  const nx = zb.x + mx;
+  const nz = zb.z + mz;
+  if(getBlock(Math.floor(nx), Math.floor(zb.y), Math.floor(zb.z))===0) zb.x = nx;
+  if(getBlock(Math.floor(zb.x), Math.floor(zb.y), Math.floor(nz))===0) zb.z = nz;
+}
+
+function zombieTryJump(zb, dt){
+  const fx = zb.x + Math.sin(zb.angle) * 0.7;
+  const fz = zb.z + Math.cos(zb.angle) * 0.7;
+  const bf = getBlock(Math.floor(fx), Math.floor(zb.y), Math.floor(fz));
+  const bfa = getBlock(Math.floor(fx), Math.floor(zb.y) + 1, Math.floor(fz));
+  if(bf !== 0 && bfa === 0 && getBlock(Math.floor(zb.x), Math.floor(zb.y) - 0.1, Math.floor(zb.z)) !== 0) zb.vy = 5.5;
+  zb.vy = (zb.vy || 0) - 25 * dt;
+  zb.y += zb.vy * dt;
+  const gy = Math.floor(zb.y);
+  if(getBlock(Math.floor(zb.x), gy, Math.floor(zb.z)) !== 0){ zb.y = gy + 1; zb.vy = 0; }
+}
+
+function spawnZombie(){
+  let x,z,y,tries=0;
+  do{
+    x=Math.floor(Math.random()*WX);
+    z=Math.floor(Math.random()*WZ);
+    y=WY-1;
+    while(y>0&&getBlock(x,y,z)===0)y--;
     tries++;
-  } while(tries < 20 && (getBlock(x,y+1,z) !== 0 || y < 2));
-  zombies.push({ x: x+0.5, y: y+1, z: z+0.5, hp: 3 });
+  }while(tries<20&&(getBlock(x,y+1,z)!==0||y<2||getBlock(x,y,z)===8));
+  zombies.push({x:x+0.5,y:y+1,z:z+0.5,hp:3,maxHp:3,angle:0,walkTime:0,attackCooldown:0,vy:0,attackAnim:0});
 }
 
-function updateZombies(dt) {
-  zombieSpawnTimer += dt;
-  if(zombieSpawnTimer > 12 && zombies.length < 5) { zombieSpawnTimer = 0; spawnZombie(); }
-
-  for(let i = zombies.length - 1; i >= 0; i--) {
-    const zb = zombies[i];
-    const dx = player.x - zb.x, dz = player.z - zb.z;
-    const dist = Math.hypot(dx, dz);
-    
-    if(dist < 20) {
-      const spd = 1.5 * dt;
-      const moveX = (dx / dist) * spd, moveZ = (dz / dist) * spd;
-      if(getBlock(Math.floor(zb.x + moveX), Math.floor(zb.y), Math.floor(zb.z)) === 0) zb.x += moveX;
-      if(getBlock(Math.floor(zb.x), Math.floor(zb.y), Math.floor(zb.z + moveZ)) === 0) zb.z += moveZ;
-      if(getBlock(Math.floor(zb.x), Math.floor(zb.y - 0.1), Math.floor(zb.z)) === 0) zb.y -= 5 * dt;
-    }
-
-    if(dist < 1.2 && playerHealth > 0) {
-      playerHealth--; updateHealthUI(); playSound('hurt');
-      if(navigator.vibrate) navigator.vibrate([100, 50, 100]);
-      document.getElementById('damage-flash').style.background = 'rgba(255,0,0,0.5)';
-      setTimeout(() => document.getElementById('damage-flash').style.background = 'rgba(255,0,0,0)', 150);
-      player.vx += (dx/dist) * 5; player.vz += (dz/dist) * 5;
-      if(playerHealth <= 0) respawnPlayer();
-    }
-  }
-}
-
-function respawnPlayer() {
-  playerHealth = 5; updateHealthUI();
-  player.x = 32; player.z = 32; player.y = 20;
-  while(player.y > 0 && getBlock(32, Math.floor(player.y), 32) === 0) player.y -= 0.5;
-  player.y += 2; player.vx = 0; player.vy = 0; player.vz = 0;
-}
-
-// ==========================================
-// JUGADOR Y FÍSICA
-// ==========================================
-const player = { x: 32, y: 20, z: 32, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, onGround: false, fly: false };
-const keys = {};
-const input = { forward: false, backward: false, left: false, right: false };
-
-function updatePhysics(dt) {
-  let mx = 0, mz = 0;
-  if(keys['w'] || input.forward) mz += 1;
-  if(keys['s'] || input.backward) mz -= 1;
-  if(keys['d'] || input.right) mx += 1;
-  if(keys['a'] || input.left) mx -= 1;
-  let len = Math.hypot(mx, mz);
-  if(len > 1) { mx /= len; mz /= len; }
-
-  const forwardX = -Math.sin(player.yaw), forwardZ = -Math.cos(player.yaw);
-  const rightX = Math.cos(player.yaw), rightZ = -Math.sin(player.yaw);
-  let moveX = (rightX * mx) + (forwardX * mz);
-  let moveZ = (rightZ * mx) + (forwardZ * mz);
-
-  const inWater = getBlock(Math.floor(player.x), Math.floor(player.y + 0.5), Math.floor(player.z)) === 8;
-
-  if(player.fly) {
-    player.vx = moveX * 10; player.vz = moveZ * 10; player.vy = 0;
-    if(keys[' ']) player.vy = 10;
-    if(keys['shift']) player.vy = -10;
+function showHint(){
+  if(hintIndex < HINTS.length){
+    const hint = HINTS[hintIndex];
+    hintIndex++;
+    const el = document.getElementById('hints');
+    el.textContent = hint;
+    el.style.opacity = '1';
+    playSound('hint');
+    setTimeout(()=>{el.style.opacity='0.6';},4000);
   } else {
-    let speed = inWater ? 2.5 : 5;
-    player.vx = moveX * speed; player.vz = moveZ * speed;
-    player.vy -= (inWater ? 10 : 30) * dt;
-    if(keys[' '] && player.onGround) { player.vy = inWater ? 4 : 9; player.onGround = false; }
+    document.getElementById('hints').textContent = '🧟 ¡Ya sabes todo! ¡Encuentra el bloque dorado!';
   }
+}
 
-  let nx = player.x + player.vx * dt, ny = player.y + player.vy * dt, nz = player.z + player.vz * dt;
-  let pw = 0.3, ph = 1.7;
-  function collide(px, py, pz) {
-    let minX = Math.floor(px - pw), maxX = Math.floor(px + pw);
-    let minY = Math.floor(py), maxY = Math.floor(py + ph);
-    let minZ = Math.floor(pz - pw), maxZ = Math.floor(pz + pw);
-    for(let x=minX; x<=maxX; x++) for(let y=minY; y<=maxY; y++) for(let z=minZ; z<=maxZ; z++) {
-      const b = getBlock(x,y,z); if(b !== 0 && b !== 8) return true;
+function killZombie(zb){
+  const idx = zombies.indexOf(zb);
+  if(idx > -1) zombies.splice(idx, 1);
+  inventory[2] = (inventory[2]||0) + 2;
+  inventory[9] = (inventory[9]||0) + 1;
+  inventory[12] = (inventory[12]||0) + 1;
+  updateHotbarUI();
+  spawnParticles(zb.x-0.5, zb.y, zb.z-0.5, 200, 50, 50, 15);
+  zombiesKilled++;
+  if(zombiesKilled === 1) unlockAchievement('firstZombie');
+  showHint();
+  // Multijugador: notificar muerte
+  if(typeof mpSendEvent === 'function') mpSendEvent({t:'zbKill', x: zb.x, z: zb.z});
+}
+
+function updateZombies(dt){
+  zombieSpawnTimer+=dt;
+  if(zombieSpawnTimer>10&&zombies.length<6){zombieSpawnTimer=0;spawnZombie();}
+  for(let i=zombies.length-1;i>=0;i--){
+    const zb=zombies[i];
+    const dx=player.x-zb.x,dz=player.z-zb.z,dy=player.y-zb.y;
+    const distH=Math.hypot(dx,dz);
+    const dist3D=Math.hypot(dx,dy,dz);
+    if(zb.attackAnim > 0) zb.attackAnim -= dt;
+    if(distH<20){
+      const spd=1.5*dt;
+      zb.angle = Math.atan2(dx,dz);
+      zombieMove(zb, (dx/distH)*spd, (dz/distH)*spd);
+      zombieTryJump(zb, dt);
+      zb.walkTime += dt * 8;
+    }
+    if(zb.attackCooldown > 0) zb.attackCooldown -= dt;
+    if(dist3D < 1.8 && dist3D > 0.1 && playerHealth > 0 && zb.attackCooldown <= 0){
+      zb.attackAnim = 0.3;
+      const damage = hasArmor ? 0.5 : 1; 
+      playerHealth -= damage; 
+      if(playerHealth < 0) playerHealth = 0;
+      updateHealthUI();
+      playSound('hurt');
+      if(navigator.vibrate)navigator.vibrate([100,50,100]);
+      document.getElementById('damage-flash').style.background='rgba(255,0,0,0.5)';
+      setTimeout(()=>document.getElementById('damage-flash').style.background='rgba(255,0,0,0)',150);
+      player.vx+=(dx/(dist3D||1))*5; player.vz+=(dz/(dist3D||1))*5;
+      zb.attackCooldown = 1.2;
+      if(playerHealth<=0) respawnPlayer();
+    }
+  }
+}
+
+function respawnPlayer(){
+  playerHealth=5;
+  updateHealthUI();
+  player.x=32; player.z=32;
+  player.y = findSafeSpawnY(32, 32, WY-2);
+  player.vx=0; player.vy=0; player.vz=0;
+}
+
+// ==========================================
+// NPC
+// ==========================================
+function spawnNPC(){
+  if(npcState !== 'none' || npcEntity) return;
+  let x=34, z=34, y=WY-1;
+  while(y>0 && getBlock(x,y,z)===0) y--;
+  npcEntity = {x:x+0.5, y:y+1, z:z+0.5, walkTime:0, angle:0, hp:5, vy:0};
+}
+
+function npcMove(nx, nz){
+  if(getBlock(Math.floor(nx), Math.floor(npcEntity.y), Math.floor(npcEntity.z))===0) npcEntity.x = nx;
+  if(getBlock(Math.floor(npcEntity.x), Math.floor(npcEntity.y), Math.floor(nz))===0) npcEntity.z = nz;
+}
+
+function npcTryJump(dt){
+  if(!npcEntity) return;
+  const fx = npcEntity.x + Math.sin(npcEntity.angle) * 0.7;
+  const fz = npcEntity.z + Math.cos(npcEntity.angle) * 0.7;
+  const blockFront = getBlock(Math.floor(fx), Math.floor(npcEntity.y), Math.floor(fz));
+  const blockFrontAbove = getBlock(Math.floor(fx), Math.floor(npcEntity.y) + 1, Math.floor(fz));
+  const blockHere = getBlock(Math.floor(npcEntity.x), Math.floor(npcEntity.y) - 0.1, Math.floor(npcEntity.z));
+  if(blockFront !== 0 && blockFrontAbove === 0 && blockHere !== 0){
+    npcEntity.vy = 5.5;
+  }
+  npcEntity.vy = (npcEntity.vy || 0) - 25 * dt;
+  npcEntity.y += npcEntity.vy * dt;
+  const gy = Math.floor(npcEntity.y);
+  if(getBlock(Math.floor(npcEntity.x), gy, Math.floor(npcEntity.z)) !== 0){
+    npcEntity.y = gy + 1;
+    npcEntity.vy = 0;
+  }
+}
+
+function updateNPC(dt){
+  if(!npcEntity) return;
+  if(npcState === 'girlfriend'){
+    const dx = player.x - npcEntity.x;
+    const dz = player.z - npcEntity.z;
+    const dist = Math.hypot(dx, dz);
+    if(dist > 2) {
+      const spd = 3 * dt;
+      npcEntity.angle = Math.atan2(dx, dz);
+      npcMove(npcEntity.x + (dx/dist) * spd, npcEntity.z + (dz/dist) * spd);
+    }
+    npcEntity.walkTime += dt * 8;
+    npcTryJump(dt);
+    for(let i=zombies.length-1; i>=0; i--){
+      const zb = zombies[i];
+      const d = Math.hypot(zb.x - npcEntity.x, zb.z - npcEntity.z);
+      if(d < 3) { zb.hp -= 1.5 * dt; if(zb.hp <= 0) killZombie(zb); }
+    }
+  } else {
+    npcTryJump(dt);
+  }
+}
+
+function interactWithNPC(){
+  if(!npcEntity) return;
+  if(npcState !== 'none') return;
+  const dist = Math.hypot(player.x - npcEntity.x, player.z - npcEntity.z);
+  if(dist > 3) return;
+  if(Math.random() < 0.5){
+    npcState = 'betrayed';
+    playSound('betray');
+    showEventToast("💔 ¡Te traicionaron!");
+    playerHealth = 0;
+    updateHealthUI();
+    document.getElementById('damage-flash').style.background = 'rgba(255,0,0,0.8)';
+    setTimeout(() => {
+      respawnPlayer();
+      document.getElementById('damage-flash').style.background = 'rgba(255,0,0,0)';
+      npcState = 'none';
+      npcEntity = null;
+    }, 2000);
+  } else {
+    npcState = 'girlfriend';
+    playSound('love');
+    unlockAchievement('girlfriend');
+    showEventToast("💖 ¡Tienes una novia!");
+    npcEntity.x = player.x + 1;
+    npcEntity.z = player.z + 1;
+  }
+  updateInteractButton();
+}
+
+let lastInteractState = null;
+function updateInteractButton(){
+  const btn = document.getElementById('btnInteract');
+  let show = false;
+  if(npcEntity && npcState === 'none'){
+    const dist = Math.hypot(player.x - npcEntity.x, player.z - npcEntity.z);
+    if(dist < 3){
+      const dx = npcEntity.x - player.x;
+      const dz = npcEntity.z - player.z;
+      const angleToNPC = Math.atan2(dx, dz);
+      const lookDir = Math.atan2(-Math.sin(player.yaw), -Math.cos(player.yaw));
+      let diff = angleToNPC - lookDir;
+      while(diff > Math.PI) diff -= Math.PI*2;
+      while(diff < -Math.PI) diff += Math.PI*2;
+      if(Math.abs(diff) < 1.0) show = true;
+    }
+  }
+  if(show !== lastInteractState){
+    btn.style.display = show ? 'flex' : 'none';
+    lastInteractState = show;
+  }
+}
+
+// ==========================================
+// JUGADOR
+// ==========================================
+const player={x:32,y:20,z:32,vx:0,vy:0,vz:0,yaw:0,pitch:0,onGround:false,fly:false,sprint:false};
+const keys={};
+const input={forward:false,backward:false,left:false,right:false};
+let stepTimer=0;
+let speedBoostTimer = 0;
+
+let joyActive = false, joyPointerId = null, joyX = 0, joyY = 0;
+const joystickZone = document.getElementById('joystick-zone');
+const joystickKnob = document.getElementById('joystick-knob');
+
+joystickZone.addEventListener('pointerdown', e => {
+  e.preventDefault(); e.stopPropagation();
+  joyActive = true; joyPointerId = e.pointerId;
+  try { joystickZone.setPointerCapture(e.pointerId); } catch(err){}
+  updateJoystick(e);
+});
+joystickZone.addEventListener('pointermove', e => {
+  if(!joyActive || e.pointerId !== joyPointerId) return;
+  e.preventDefault(); updateJoystick(e);
+});
+const endJoystick = e => {
+  if(e.pointerId !== joyPointerId) return;
+  joyActive = false; joyPointerId = null; joyX = 0; joyY = 0;
+  input.forward = input.backward = input.left = input.right = false;
+  joystickKnob.style.transform = 'translate(-50%,-50%)';
+};
+joystickZone.addEventListener('pointerup', endJoystick);
+joystickZone.addEventListener('pointercancel', endJoystick);
+
+function updateJoystick(e){
+  const rect = joystickZone.getBoundingClientRect();
+  const cx = rect.left + rect.width/2;
+  const cy = rect.top + rect.height/2;
+  let dx = e.clientX - cx;
+  let dy = e.clientY - cy;
+  const maxDist = rect.width * 0.35;
+  const dist = Math.hypot(dx, dy);
+  if(dist > maxDist){ dx = dx / dist * maxDist; dy = dy / dist * maxDist; }
+  joystickKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+  joyX = dx / maxDist; joyY = dy / maxDist;
+  input.forward = joyY < -0.3;
+  input.backward = joyY > 0.3;
+  input.left = joyX < -0.3;
+  input.right = joyX > 0.3;
+}
+
+function updatePhysics(dt){
+  if(speedBoostTimer > 0) speedBoostTimer -= dt;
+  let mx=0,mz=0;
+  if(keys['w']||input.forward)mz+=1;
+  if(keys['s']||input.backward)mz-=1;
+  if(keys['d']||input.right)mx+=1;
+  if(keys['a']||input.left)mx-=1;
+  if(joyActive){ mx += joyX; mz += -joyY; }
+  let len=Math.hypot(mx,mz);if(len>1){mx/=len;mz/=len;}
+  const fX=-Math.sin(player.yaw),fZ=-Math.cos(player.yaw);
+  const rX=Math.cos(player.yaw),rZ=-Math.sin(player.yaw);
+  let mX=(rX*mx)+(fX*mz),mZ=(rZ*mx)+(fZ*mz);
+  const inWater=getBlock(Math.floor(player.x),Math.floor(player.y+0.5),Math.floor(player.z))===8;
+  let spdMul = player.sprint?1.6:1;
+  if(speedBoostTimer > 0) spdMul *= 2;
+  if(player.fly){
+    player.vx=mX*10*spdMul;player.vz=mZ*10*spdMul;player.vy=0;
+    if(keys[' '])player.vy=10;
+    if(keys['shift'])player.vy=-10;
+  }else{
+    let speed=(inWater?2.5:5)*spdMul;
+    player.vx=mX*speed;player.vz=mZ*speed;
+    player.vy-=(inWater?10:30)*dt;
+    if(keys[' ']&&player.onGround){player.vy=inWater?4:9;player.onGround=false;}
+  }
+  let nx=player.x+player.vx*dt,ny=player.y+player.vy*dt,nz=player.z+player.vz*dt;
+  let pw=0.3,ph=1.7;
+  function collide(px,py,pz){
+    let minX=Math.floor(px-pw),maxX=Math.floor(px+pw);
+    let minY=Math.floor(py),maxY=Math.floor(py+ph);
+    let minZ=Math.floor(pz-pw),maxZ=Math.floor(pz+pw);
+    for(let x=minX;x<=maxX;x++)for(let y=minY;y<=maxY;y++)for(let z=minZ;z<=maxZ;z++){
+      const b=getBlock(x,y,z);
+      if(b!==0&&b!==8&&!DECOR_BLOCKS.has(b))return true;
     }
     return false;
   }
-
-  if(!collide(nx, player.y, player.z)) player.x = nx; else player.vx = 0;
-  if(!collide(player.x, player.y, nz)) player.z = nz; else player.vz = 0;
-  player.onGround = false;
-  if(!collide(player.x, ny, player.z)) player.y = ny;
-  else { if(player.vy < 0) player.onGround = true; player.vy = 0; }
+  if(!collide(nx,player.y,player.z))player.x=nx;else player.vx=0;
+  if(!collide(player.x,player.y,nz))player.z=nz;else player.vz=0;
+  player.onGround=false;
+  if(!collide(player.x,ny,player.z))player.y=ny;
+  else{if(player.vy<0)player.onGround=true;player.vy=0;}
+  if(player.x < 1.5) player.x = 1.5;
+  if(player.x > WX - 1.5) player.x = WX - 1.5;
+  if(player.z < 1.5) player.z = 1.5;
+  if(player.z > WZ - 1.5) player.z = WZ - 1.5;
   if(player.y < -10) respawnPlayer();
+  if(player.y > WY - 1) player.y = WY - 1;
+  const moving=Math.hypot(player.vx,player.vz)>0.5&&player.onGround;
+  if(moving){stepTimer+=dt;if(stepTimer>0.4){stepTimer=0;playSound('step');}}
 }
 
 // ==========================================
 // CONTROLES
 // ==========================================
-let lookPointerId = null;
-let lastLookX = 0, lastLookY = 0;
-const dpadMap = { 'dpad-up': 'forward', 'dpad-down': 'backward', 'dpad-left': 'left', 'dpad-right': 'right' };
-
-Object.keys(dpadMap).forEach(id => {
-  const el = document.getElementById(id);
-  const key = dpadMap[id];
-  el.addEventListener('pointerdown', e => { e.preventDefault(); input[key] = true; el.classList.add('active'); });
-  const release = e => { e.preventDefault(); input[key] = false; el.classList.remove('active'); };
-  el.addEventListener('pointerup', release); el.addEventListener('pointerleave', release); el.addEventListener('pointercancel', release);
-});
+let lookPointerId=null,lastLookX=0,lastLookY=0;
 
 document.addEventListener('pointerdown', e => {
-  if(!started) return;
-  if(e.target.closest('#dpad') || e.target.closest('#buttons') || e.target.closest('#hotbar') || e.target.closest('#goBtn') || e.target.closest('#btnSword')) return;
-  if(lookPointerId === null) { lookPointerId = e.pointerId; lastLookX = e.clientX; lastLookY = e.clientY; }
+  if(!started || paused) return;
+  if(e.target.closest('#joystick-zone')) return;
+  if(e.target.closest('#pauseMenu') || e.target.closest('#craftMenu') || e.target.closest('#overlay') || e.target.closest('#multiMenu')) return;
+  if(lookPointerId !== null) return;
+  lookPointerId = e.pointerId;
+  lastLookX = e.clientX;
+  lastLookY = e.clientY;
 });
+
 document.addEventListener('pointermove', e => {
-  if(!started) return;
-  if(e.pointerId === lookPointerId) {
-    const dx = e.clientX - lastLookX, dy = e.clientY - lastLookY;
-    lastLookX = e.clientX; lastLookY = e.clientY;
-    player.yaw -= dx * 0.005; player.pitch -= dy * 0.005;
-    player.pitch = Math.max(-1.5, Math.min(1.5, player.pitch));
-  }
+  if(!started || paused) return;
+  if(e.pointerId !== lookPointerId) return;
+  const dx = e.clientX - lastLookX;
+  const dy = e.clientY - lastLookY;
+  lastLookX = e.clientX; lastLookY = e.clientY;
+  player.yaw -= dx * 0.005;
+  player.pitch -= dy * 0.005;
+  player.pitch = Math.max(-1.5, Math.min(1.5, player.pitch));
 });
+
 const endLook = e => { if(e.pointerId === lookPointerId) lookPointerId = null; };
-document.addEventListener('pointerup', endLook); document.addEventListener('pointercancel', endLook);
+document.addEventListener('pointerup', endLook);
+document.addEventListener('pointercancel', endLook);
 
-function bindBtn(id, action) {
-  let el = document.getElementById(id);
-  el.addEventListener('pointerdown', e => { e.preventDefault(); action(true); });
-  el.addEventListener('pointerup', e => { e.preventDefault(); action(false); });
-  el.addEventListener('pointerleave', e => { e.preventDefault(); action(false); });
-  el.addEventListener('pointercancel', e => { e.preventDefault(); action(false); });
-}
-bindBtn('btnJump', (down) => keys[' '] = down);
-bindBtn('btnDown', (down) => keys['shift'] = down);
-bindBtn('btnFly', (down) => { if(down) player.fly = !player.fly; document.getElementById('btnDown').style.opacity = player.fly ? '1' : '0.3'; });
-bindBtn('btnBreak', (down) => { if(down) breakBlock(); });
-bindBtn('btnPlace', (down) => { if(down) placeBlock(); });
+let breakHeld = false, placeHeld = false, breakTimer = 0;
+const abBreak = document.getElementById('ab-break');
+const abPlace = document.getElementById('ab-place');
 
-document.getElementById('btnSword').addEventListener('pointerdown', e => {
-  e.preventDefault();
-  if(hasSword) swordAttack();
+abBreak.addEventListener('pointerdown', e => { e.preventDefault(); breakHeld = true; swingTimer = 0.35; swingType = 'break'; breakBlock(); });
+abBreak.addEventListener('pointerup', e => { e.preventDefault(); breakHeld = false; });
+abBreak.addEventListener('pointercancel', e => { breakHeld = false; });
+
+abPlace.addEventListener('pointerdown', e => { e.preventDefault(); placeHeld = true; swingTimer = 0.35; swingType = 'place'; placeBlock(); });
+abPlace.addEventListener('pointerup', e => { e.preventDefault(); placeHeld = false; });
+abPlace.addEventListener('pointercancel', e => { placeHeld = false; });
+
+const abJump = document.getElementById('ab-jump');
+abJump.addEventListener('pointerdown', e => { e.preventDefault(); keys[' '] = true; });
+abJump.addEventListener('pointerup', e => { e.preventDefault(); keys[' '] = false; });
+abJump.addEventListener('pointercancel', e => { keys[' '] = false; });
+
+const abJumpArrow = document.getElementById('ab-jump-arrow');
+abJumpArrow.addEventListener('pointerdown', e => { e.preventDefault(); keys['shift'] = true; });
+abJumpArrow.addEventListener('pointerup', e => { e.preventDefault(); keys['shift'] = false; });
+abJumpArrow.addEventListener('pointercancel', e => { keys['shift'] = false; });
+
+document.getElementById('tool-btn').addEventListener('click', () => {
+  if(currentTool === 'hand') { currentTool = hasSword ? 'sword' : 'pickaxe'; }
+  else if(currentTool === 'sword') { currentTool = 'pickaxe'; }
+  else { currentTool = 'hand'; }
+  const el = document.getElementById('tool-btn');
+  el.textContent = currentTool === 'hand' ? '✋' : (currentTool === 'sword' ? '⚔️' : '⛏️');
+  showEventToast(currentTool === 'hand' ? '✋ Mano' : (currentTool === 'sword' ? '⚔️ Espada' : '⛏️ Pico'));
 });
 
-addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; });
-addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+document.getElementById('btnInteract').addEventListener('pointerdown',e=>{e.preventDefault();interactWithNPC();});
+
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true; if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase())) e.preventDefault();});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
 
 // ==========================================
 // INTERACCIÓN
 // ==========================================
-function getHit() {
-  let cx = player.x, cy = player.y + 1.6, cz = player.z;
-  let dx = -Math.sin(player.yaw) * Math.cos(player.pitch);
-  let dy = Math.sin(player.pitch);
-  let dz = -Math.cos(player.yaw) * Math.cos(player.pitch);
-  let x = Math.floor(cx), y = Math.floor(cy), z = Math.floor(cz);
-  let stepX = Math.sign(dx), stepY = Math.sign(dy), stepZ = Math.sign(dz);
-  let tMaxX = (stepX>0 ? (x+1-cx) : (cx-x)) / Math.abs(dx||0.0001);
-  let tMaxY = (stepY>0 ? (y+1-cy) : (cy-y)) / Math.abs(dy||0.0001);
-  let tMaxZ = (stepZ>0 ? (z+1-cz) : (cz-z)) / Math.abs(dz||0.0001);
-  let tDx = Math.abs(1/dx), tDy = Math.abs(1/dy), tDz = Math.abs(1/dz);
-  let nx=0, ny=0, nz=0;
-  for(let i=0; i<8; i++) {
-    if(getBlock(x,y,z) !== 0) return { x,y,z,nx,ny,nz };
-    if(tMaxX < tMaxY && tMaxX < tMaxZ) { x+=stepX; tMaxX+=tDx; nx=-stepX; ny=0; nz=0; }
-    else if(tMaxY < tMaxZ) { y+=stepY; tMaxY+=tDy; nx=0; ny=-stepY; nz=0; }
-    else { z+=stepZ; tMaxZ+=tDz; nx=0; ny=0; nz=-stepZ; }
+function getHit(){
+  let cx=player.x,cy=player.y+1.6,cz=player.z;
+  let dx=-Math.sin(player.yaw)*Math.cos(player.pitch);
+  let dy=Math.sin(player.pitch);
+  let dz=-Math.cos(player.yaw)*Math.cos(player.pitch);
+  let x=Math.floor(cx),y=Math.floor(cy),z=Math.floor(cz);
+  let sx=Math.sign(dx),sy=Math.sign(dy),sz=Math.sign(dz);
+  let tX=(sx>0?(x+1-cx):(cx-x))/Math.abs(dx||0.0001);
+  let tY=(sy>0?(y+1-cy):(cy-y))/Math.abs(dy||0.0001);
+  let tZ=(sz>0?(z+1-cz):(cz-z))/Math.abs(dz||0.0001);
+  let dX=Math.abs(1/dx),dY=Math.abs(1/dy),dZ=Math.abs(1/dz);
+  let nx=0,ny=0,nz=0;
+  for(let i=0;i<8;i++){
+    if(getBlock(x,y,z)!==0)return{x,y,z,nx,ny,nz};
+    if(tX<tY&&tX<tZ){x+=sx;tX+=dX;nx=-sx;ny=0;nz=0;}
+    else if(tY<tZ){y+=sy;tY+=dY;nx=0;ny=-sy;nz=0;}
+    else{z+=sz;tZ+=dZ;nx=0;ny=0;nz=-sz;}
   }
   return null;
 }
 
-let hitBlock = null;
-function updateHit() { hitBlock = getHit(); }
+let hitBlock=null;
+let lastHitUpdate = 0;
+function updateHit(){
+  const now = performance.now();
+  if(now - lastHitUpdate < 50) return;
+  lastHitUpdate = now;
+  hitBlock = getHit();
+}
 
-function breakBlock() {
-  let closestZombie = null; let minDist = 3.5;
-  for(const zb of zombies) {
-    const dx = zb.x - player.x, dy = zb.y - player.y, dz = zb.z - player.z;
-    const dist = Math.hypot(dx, dy, dz);
-    if(dist < minDist) { minDist = dist; closestZombie = zb; }
-  }
-  
-  if(closestZombie) {
-    closestZombie.hp--; playSound('break');
-    if(closestZombie.hp <= 0) {
-      const idx = zombies.indexOf(closestZombie);
-      if(idx > -1) zombies.splice(idx, 1);
-      inventory[2] = (inventory[2] || 0) + 2; updateHotbarUI();
+function breakBlock(){
+  let closest=null,minDist=3.5,isMob=false;
+  for(const zb of zombies){const d=Math.hypot(zb.x-player.x,zb.y-player.y,zb.z-player.z);if(d<minDist){minDist=d;closest=zb;isMob=true;}}
+  for(const m of mobs){const d=Math.hypot(m.x-player.x,m.y-player.y,m.z-player.z);if(d<minDist){minDist=d;closest=m;isMob=false;}}
+  if(closest){
+    closest.hp -= (currentTool === 'sword' ? 2 : 1);
+    playSound('sword');
+    spawnParticles(closest.x-0.5,closest.y,closest.z-0.5,200,100,100,6);
+    const dx=closest.x-player.x,dz=closest.z-player.z;
+    const d=Math.hypot(dx,dz) || 1;
+    if(isMob){
+      zombieMove(closest, (dx/d)*1.5, (dz/d)*1.5);
+      if(closest.hp<=0) killZombie(closest);
+    } else {
+      closest.x += (dx/d)*1.5; closest.z += (dz/d)*1.5;
+      if(closest.hp<=0){
+        const idx = mobs.indexOf(closest);
+        if(idx > -1) mobs.splice(idx, 1);
+        const mt = MOB_TYPES[closest.type];
+        for(const k in mt.drops) inventory[k] = (inventory[k]||0) + mt.drops[k];
+        updateHotbarUI();
+        spawnParticles(closest.x-0.5, closest.y, closest.z-0.5, 200, 200, 100, 10);
+      }
     }
     return;
   }
-
-  if(hitBlock && hitBlock.y > 0) {
-    const type = getBlock(hitBlock.x, hitBlock.y, hitBlock.z);
-    if(type === 10) { triggerLegendaryEvent(hitBlock); return; }
-    if(type !== 8) {
-      inventory[type] = (inventory[type] || 0) + 1; updateHotbarUI();
-      setBlock(hitBlock.x, hitBlock.y, hitBlock.z, 0); buildMesh();
-      playSound('break'); if(navigator.vibrate) navigator.vibrate(30);
+  if(hitBlock&&hitBlock.y>0){
+    const type=getBlock(hitBlock.x,hitBlock.y,hitBlock.z);
+    if(type===10){triggerLegendaryEvent(hitBlock);return;}
+    if(type!==8){
+      inventory[type]=(inventory[type]||0)+1;updateHotbarUI();
+      spawnParticles(hitBlock.x,hitBlock.y,hitBlock.z,100,150,80,8);
+      setBlock(hitBlock.x,hitBlock.y,hitBlock.z,0);
+      markBlockDirty(hitBlock.x, hitBlock.z);
+      playSound('break');if(navigator.vibrate)navigator.vibrate(30);
+      // Multijugador
+      if(typeof mpSendEvent === 'function') mpSendEvent({t:'brk', x: hitBlock.x, y: hitBlock.y, z: hitBlock.z});
     }
   }
 }
 
-function triggerLegendaryEvent(pos) {
-  legendaryActive = true; playSound('legendary');
-  if(navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 500]);
-  
-  for(let i=0; i<50; i++) spawnParticles(pos.x, pos.y, pos.z, 255, 215, 0, 1);
-  
-  const toast = document.getElementById('legendary-toast');
+function triggerLegendaryEvent(pos){
+  legendaryActive=true;playSound('legendary');
+  if(navigator.vibrate)navigator.vibrate([200,100,200,100,500]);
+  for(let i=0;i<50;i++)spawnParticles(pos.x,pos.y,pos.z,255,215,0,1);
+  const toast=document.getElementById('legendary-toast');
   toast.classList.add('show');
-  setTimeout(() => toast.classList.remove('show'), 3000);
-  
-  inventory[9] = (inventory[9] || 0) + 50;
-  inventory[10] = (inventory[10] || 0) + 1;
-  hasSword = true;
-  document.getElementById('btnSword').style.display = 'flex';
+  setTimeout(()=>toast.classList.remove('show'),3000);
+  inventory[9]=(inventory[9]||0)+50;
+  inventory[10]=(inventory[10]||0)+1;
+  hasSword=true;
+  document.getElementById('tool-btn').style.display='flex';
   updateHotbarUI();
-  
-  setBlock(pos.x, pos.y, pos.z, 0); buildMesh();
-  setTimeout(() => { legendaryActive = false; }, 8000);
+  setBlock(pos.x,pos.y,pos.z,0);markBlockDirty(pos.x, pos.z);
+  document.getElementById('hints').textContent='✨ ¡BLOQUE DORADO ENCONTRADO! Ahora eres legendario.';
+  unlockAchievement('treasure');
+  setTimeout(()=>{legendaryActive=false;},8000);
+  if(typeof mpSendEvent === 'function') mpSendEvent({t:'brk', x: pos.x, y: pos.y, z: pos.z});
 }
 
-function swordAttack() {
-  let closestZombie = null; let minDist = 4.5;
-  for(const zb of zombies) {
-    const dx = zb.x - player.x, dy = zb.y - player.y, dz = zb.z - player.z;
-    const dist = Math.hypot(dx, dy, dz);
-    if(dist < minDist) { minDist = dist; closestZombie = zb; }
-  }
-  if(closestZombie) {
-    closestZombie.hp -= 2; playSound('sword');
-    if(navigator.vibrate) navigator.vibrate([50, 30, 50]);
-    const dx = closestZombie.x - player.x, dz = closestZombie.z - player.z;
-    const d = Math.hypot(dx, dz);
-    closestZombie.x += (dx/d) * 2; closestZombie.z += (dz/d) * 2;
-    if(closestZombie.hp <= 0) {
-      const idx = zombies.indexOf(closestZombie);
-      if(idx > -1) zombies.splice(idx, 1);
-      inventory[2] = (inventory[2] || 0) + 2; updateHotbarUI();
-    }
+function placeBlock(){
+  if(!hitBlock)return;
+  if((inventory[selectedBlock]||0)<=0)return;
+  let px=hitBlock.x+hitBlock.nx,py=hitBlock.y+hitBlock.ny,pz=hitBlock.z+hitBlock.nz;
+  if(getBlock(px,py,pz)===0 && px>=0 && px<WX && py>=0 && py<WY && pz>=0 && pz<WZ){
+    setBlock(px,py,pz,selectedBlock);
+    inventory[selectedBlock]--;updateHotbarUI();
+    markBlockDirty(px, pz);
+    swingTimer = 0.35;
+    swingType = 'place';
+    playSound('place');if(navigator.vibrate)navigator.vibrate(20);
+    // Multijugador
+    if(typeof mpSendEvent === 'function') mpSendEvent({t:'plc', x: px, y: py, z: pz, b: selectedBlock});
   }
 }
 
-function placeBlock() {
-  if(!hitBlock) return;
-  if((inventory[selectedBlock] || 0) <= 0) return;
-  let px = hitBlock.x + hitBlock.nx, py = hitBlock.y + hitBlock.ny, pz = hitBlock.z + hitBlock.nz;
-  if(getBlock(px,py,pz) === 0) {
-    setBlock(px,py,pz, selectedBlock);
-    inventory[selectedBlock]--; updateHotbarUI(); buildMesh();
-    playSound('place'); if(navigator.vibrate) navigator.vibrate(20);
-  }
+// ==========================================
+// CRAFTEO
+// ==========================================
+document.getElementById('btnCraft').addEventListener('click',()=>{
+  if(paused) return;
+  paused = true;
+  document.getElementById('craftMenu').style.display = 'flex';
+  updateCraftUI();
+});
+
+function updateCraftUI(){
+  document.getElementById('goldCount').textContent = inventory[9] || 0;
+  document.getElementById('stoneCount').textContent = inventory[2] || 0;
+  document.getElementById('boneCount').textContent = inventory[12] || 0;
+  document.getElementById('woolCount').textContent = inventory[14] || 0;
 }
+
+document.getElementById('closeCraftBtn').addEventListener('click',()=>{
+  paused = false;
+  document.getElementById('craftMenu').style.display = 'none';
+  lastTime = performance.now();
+});
+
+document.getElementById('craftSwordBtn').addEventListener('click',()=>{
+  if((inventory[9]||0) >= 2 && (inventory[2]||0) >= 1){
+    inventory[9] -= 2; inventory[2] -= 1;
+    hasSword = true;
+    document.getElementById('tool-btn').style.display='flex';
+    playSound('craft');
+    unlockAchievement('firstSword');
+    updateHotbarUI(); updateCraftUI();
+  } else showEventToast("❌ Faltan recursos");
+});
+
+document.getElementById('craftArmorBtn').addEventListener('click',()=>{
+  if((inventory[9]||0) >= 5){
+    inventory[9] -= 5;
+    hasArmor = true;
+    const slots = document.querySelectorAll('.armor-slot');
+    slots.forEach(s=>s.classList.add('filled'));
+    document.getElementById('armor-slots').style.display = 'flex';
+    playSound('craft');
+    unlockAchievement('firstArmor');
+    updateHotbarUI(); updateCraftUI();
+  } else showEventToast("❌ Faltan recursos");
+});
+
+document.getElementById('craftPotionHealBtn').addEventListener('click',()=>{
+  if((inventory[12]||0) >= 2){
+    inventory[12] -= 2; inventory[11] = (inventory[11]||0) + 1;
+    playSound('craft'); showEventToast("🧪 Poción de curación crafteada");
+    updateCraftUI(); updatePotionCounts();
+  } else showEventToast("❌ Faltan huesos");
+});
+
+document.getElementById('craftPotionSpeedBtn').addEventListener('click',()=>{
+  if((inventory[12]||0) >= 3){
+    inventory[12] -= 3; inventory[13] = (inventory[13]||0) + 1;
+    playSound('craft'); showEventToast("⚡ Poción de velocidad crafteada");
+    updateCraftUI(); updatePotionCounts();
+  } else showEventToast("❌ Faltan huesos");
+});
+
+document.getElementById('potionHeal').addEventListener('click',()=>{
+  if((inventory[11]||0) > 0 && playerHealth < 5){
+    inventory[11]--; playerHealth = Math.min(5, playerHealth + 3);
+    updateHealthUI(); playSound('potion'); updatePotionCounts();
+    showEventToast("💚 ¡Curado!");
+  } else if(playerHealth >= 5) showEventToast("❤️ Ya tienes vida completa");
+  else showEventToast("❌ No tienes pociones");
+});
+
+document.getElementById('potionSpeed').addEventListener('click',()=>{
+  if((inventory[13]||0) > 0){
+    inventory[13]--; speedBoostTimer = 10;
+    playSound('potion'); updatePotionCounts();
+    showEventToast("⚡ ¡Velocidad x2 por 10s!");
+  } else showEventToast("❌ No tienes pociones");
+});
 
 // ==========================================
 // UI
 // ==========================================
-function updateHealthUI() {
-  const container = document.getElementById('health-bar');
-  container.innerHTML = '';
-  for(let i=0; i<5; i++) {
-    const heart = document.createElement('div');
-    heart.className = 'heart' + (i < playerHealth ? '' : ' empty');
-    container.appendChild(heart);
+function updateHealthUI(){
+  const c=document.getElementById('health-bar');c.innerHTML='';
+  const hearts = Math.ceil(playerHealth);
+  for(let i=0;i<5;i++){const h=document.createElement('div');h.className='heart'+(i<hearts?'':' empty');c.appendChild(h);}
+}
+
+function updatePotionCounts(){
+  const hc = document.getElementById('healCount');
+  const sc = document.getElementById('speedCount');
+  if(hc) hc.textContent = inventory[11]||0;
+  if(sc) sc.textContent = inventory[13]||0;
+}
+
+function updateHotbarUI(){
+  const hb=document.getElementById('hotbar');hb.innerHTML='';
+  const HOTBAR=[1,2,3,4,5,6,7,9,10,11,12,13,14].filter(b => (inventory[b]||0) > 0 && b !== 10);
+  if (!HOTBAR.includes(selectedBlock) && HOTBAR.length > 0) selectedBlock = HOTBAR[0];
+  HOTBAR.forEach((b,i)=>{
+    let div=document.createElement('div');
+    div.className='slot'+(b===selectedBlock?' active':'');
+    div.style.backgroundImage=`url(${atlasURL})`;
+    const tile = getBlockTile(b, 2);
+    div.style.backgroundSize = '800% 800%';
+    div.style.backgroundPosition = `${tile.tx*14.28}% ${tile.ty*14.28}%`;
+    div.innerHTML=`<span class="key">${i+1}</span><span class="count">${inventory[b]||0}</span>`;
+    div.addEventListener('pointerdown',e=>{
+      e.preventDefault();e.stopPropagation();
+      if(b>=1 && b<=9){ selectedBlock=b; updateHotbarUI(); }
+    });
+    hb.appendChild(div);
+  });
+}
+
+function updateStats(fps){
+  document.getElementById('stats').innerHTML=`X:${player.x.toFixed(1)} Y:${player.y.toFixed(1)} Z:${player.z.toFixed(1)}<br>FPS:${fps|0}`;
+}
+
+// ==========================================
+// PAUSA
+// ==========================================
+let paused=false;
+document.getElementById('btnPause').addEventListener('click',()=>{paused=true;document.getElementById('pauseMenu').style.display='flex';});
+document.getElementById('resumeBtn').addEventListener('click',()=>{paused=false;document.getElementById('pauseMenu').style.display='none';lastTime=performance.now();});
+document.getElementById('restartBtn').addEventListener('click',()=>{paused=false;document.getElementById('pauseMenu').style.display='none';resetWorld();});
+document.getElementById('deleteBtn').addEventListener('click',()=>{
+  if(confirm('¿Borrar todo el progreso?')){
+    localStorage.removeItem('minicraft_world_v2');
+    localStorage.removeItem('minicraft_achievements_v2');
+    resetWorld();
+  }
+});
+// ==========================================
+// MULTIJUGADOR WEBRTC (SDP MANUAL)
+// ==========================================
+const mp = {
+  role: null,          // 'host' | 'join' | null
+  pc: null,            // RTCPeerConnection
+  dc: null,            // DataChannel
+  connected: false,
+  remotePlayer: null,  // {x,y,z,yaw,pitch,walkTime,onGround}
+  sendTimer: 0,
+  lastRecvTime: 0,
+  roomCode: null,
+  pendingIceHost: [],
+  pendingIceJoin: [],
+  hostSdp: null,
+  joinSdp: null
+};
+
+// STUN público para ayudar a descubrir IPs en hotspot
+const ICE_SERVERS = [
+  { urls: 'stun:stun.l.google.com:19302' },
+  { urls: 'stun:stun1.l.google.com:19302' }
+];
+
+function genRoomCode(){
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code = '';
+  for(let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+  return code;
+}
+
+function mpSendEvent(obj){
+  if(mp.dc && mp.dc.readyState === 'open'){
+    try { mp.dc.send(JSON.stringify(obj)); } catch(e){}
   }
 }
 
-function updateHotbarUI() {
-  const hotbarEl = document.getElementById('hotbar');
-  hotbarEl.innerHTML = '';
-  const HOTBAR = [1,2,3,4,5,6,7,9,10];
-  HOTBAR.forEach((b, i) => {
-    if(b === 10 && !hasSword) return;
-    let div = document.createElement('div');
-    div.className = 'slot' + (b === selectedBlock ? ' active' : '');
-    div.style.backgroundImage = `url(${atlasURL})`;
-    let tx = 0, ty = 0;
-    if(b===1) { tx = 0; ty = 0; } else if(b===2) { tx = 1; ty = 0; }
-    else if(b===3) { tx = 2; ty = 0; } else if(b===4) { tx = 0; ty = 1; }
-    else if(b===5) { tx = 1; ty = 1; } else if(b===6) { tx = 2; ty = 1; }
-    else if(b===7) { tx = 3; ty = 1; } else if(b===9) { tx = 5; ty = 0; }
-    else if(b===10) { tx = 4; ty = 0; }
-    div.style.backgroundPosition = `${tx*33.33}% ${ty*33.33}%`;
-    div.innerHTML = `<span class="key">${i+1}</span><span class="count">${inventory[b] || 0}</span>`;
-    div.addEventListener('pointerdown', e => {
-      e.preventDefault(); e.stopPropagation();
-      selectedBlock = b; updateHotbarUI();
-    });
-    hotbarEl.appendChild(div);
+function setupDataChannel(dc){
+  mp.dc = dc;
+  dc.onopen = () => {
+    mp.connected = true;
+    setMpStatus('✅ ¡Conectado!', 'ok');
+    // Host envía estado inicial del mundo
+    if(mp.role === 'host'){
+      const blockList = [];
+      for(let i = 0; i < blocks.length; i++){
+        if(blocks[i] !== 0) blockList.push(i, blocks[i]);
+      }
+      // Enviar en chunks por si es grande
+      const CHUNK = 4000;
+      for(let i = 0; i < blockList.length; i += CHUNK){
+        mpSendEvent({ t: 'world', idx: blockList.slice(i, i + CHUNK), part: i, total: blockList.length });
+      }
+      mpSendEvent({ t: 'worldDone' });
+    }
+    // Ir al juego
+    startMultiplayerGame();
+  };
+  dc.onmessage = (ev) => {
+    try {
+      const msg = JSON.parse(ev.data);
+      handleMpMessage(msg);
+    } catch(e){}
+  };
+  dc.onclose = () => {
+    mp.connected = false;
+    setMpStatus('❌ Desconectado', 'err');
+    showEventToast('🔌 Desconectado del otro jugador');
+  };
+}
+
+let pendingWorldBlocks = {};
+function handleMpMessage(msg){
+  mp.lastRecvTime = performance.now();
+  if(msg.t === 'world'){
+    for(let i = 0; i < msg.idx.length; i += 2){
+      const idx = msg.idx[i], val = msg.idx[i+1];
+      if(idx >= 0 && idx < blocks.length) blocks[idx] = val;
+    }
+    setMpStatus('📥 Recibiendo mundo... ' + Math.min(100, Math.round((msg.part + msg.idx.length) / msg.total * 100)) + '%', 'ok');
+  } else if(msg.t === 'worldDone'){
+    setMpStatus('🌍 Mundo recibido. ¡A jugar!', 'ok');
+    buildAllChunks();
+    const sy = findSafeSpawnY(32, 32, WY-2);
+    player.x = 32; player.z = 32; player.y = sy;
+  } else if(msg.t === 'pos'){
+    if(!mp.remotePlayer) mp.remotePlayer = {};
+    mp.remotePlayer.x = msg.x;
+    mp.remotePlayer.y = msg.y;
+    mp.remotePlayer.z = msg.z;
+    mp.remotePlayer.yaw = msg.yaw;
+    mp.remotePlayer.pitch = msg.pitch;
+    mp.remotePlayer.walkTime = msg.wt;
+    mp.remotePlayer.onGround = msg.og;
+  } else if(msg.t === 'brk'){
+    setBlock(msg.x, msg.y, msg.z, 0);
+    markBlockDirty(msg.x, msg.z);
+  } else if(msg.t === 'plc'){
+    setBlock(msg.x, msg.y, msg.z, msg.b);
+    markBlockDirty(msg.x, msg.z);
+  } else if(msg.t === 'zbKill'){
+    // Matar zombie remoto cerca de la posición
+    for(let i = zombies.length - 1; i >= 0; i--){
+      const zb = zombies[i];
+      if(Math.hypot(zb.x - msg.x, zb.z - msg.z) < 1){
+        zombies.splice(i, 1);
+        break;
+      }
+    }
+  }
+}
+
+function setMpStatus(text, cls){
+  const el = document.getElementById('connection-status');
+  if(!el) return;
+  el.textContent = text;
+  el.className = '';
+  if(cls === 'ok') el.classList.add('status-ok');
+  if(cls === 'err') el.classList.add('status-err');
+}
+
+// ==========================================
+// HOST
+// ==========================================
+async function startHost(){
+  mp.role = 'host';
+  mp.roomCode = genRoomCode();
+  mp.pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
+  
+  mp.pc.onicecandidate = (e) => {
+    if(e.candidate) mp.pendingIceHost.push(e.candidate);
+    updateHostSdp();
+  };
+  mp.pc.oniceconnectionstatechange = () => {
+    if(mp.pc.iceConnectionState === 'failed') setMpStatus('❌ Conexión fallida', 'err');
+  };
+  
+  const dc = mp.pc.createDataChannel('game', { ordered: true });
+  setupDataChannel(dc);
+  
+  const offer = await mp.pc.createOffer();
+  await mp.pc.setLocalDescription(offer);
+  
+  showHostUI();
+}
+
+function updateHostSdp(){
+  if(!mp.pc || !mp.pc.localDescription) return;
+  const offerText = btoa(JSON.stringify({
+    sdp: mp.pc.localDescription.sdp,
+    type: mp.pc.localDescription.type,
+    ice: mp.pendingIceHost
+  }));
+  const el = document.getElementById('hostSdpOut');
+  if(el) el.value = offerText;
+}
+
+function showHostUI(){
+  const menu = document.getElementById('multiMenu');
+  menu.innerHTML = `
+    <h1>🏠 Sala Creada</h1>
+    <p>Comparte este código con tu amigo:</p>
+    <div class="multi-code">${mp.roomCode}</div>
+    <div class="multi-step">
+      <b>Paso 1:</b> Copia este <b>Offer SDP</b> y mándaselo a tu amigo:
+      <textarea class="multi-textarea" id="hostSdpOut" readonly placeholder="Generando..."></textarea>
+    </div>
+    <div class="multi-step">
+      <b>Paso 2:</b> Pega aquí el <b>Answer SDP</b> que te devuelva tu amigo:
+      <textarea class="multi-textarea" id="hostAnswerIn" placeholder="Pega aquí el Answer..."></textarea>
+    </div>
+    <div id="connection-status">⏳ Esperando respuesta...</div>
+    <button class="multi-btn" id="hostConnectBtn">🔗 Conectar</button>
+    <button class="multi-btn purple" id="multiBackBtn2">← Volver</button>
+  `;
+  updateHostSdp();
+  document.getElementById('hostConnectBtn').addEventListener('click', async () => {
+    try {
+      const answerText = document.getElementById('hostAnswerIn').value.trim();
+      if(!answerText) { setMpStatus('❌ Pega el Answer primero', 'err'); return; }
+      const answerObj = JSON.parse(atob(answerText));
+      setMpStatus('⏳ Conectando...', '');
+      await mp.pc.setRemoteDescription(new RTCSessionDescription({ type: 'answer', sdp: answerObj.sdp }));
+      for(const ice of answerObj.ice || []){
+        try { await mp.pc.addIceCandidate(new RTCIceCandidate(ice)); } catch(e){}
+      }
+      setMpStatus('⏳ Esperando DataChannel...', '');
+    } catch(e){
+      setMpStatus('❌ Error: ' + e.message, 'err');
+    }
   });
+  document.getElementById('multiBackBtn2').addEventListener('click', () => {
+    if(mp.pc) { mp.pc.close(); mp.pc = null; }
+    mp.role = null; mp.connected = false;
+    showMainMultiMenu();
+  });
+}
+
+// ==========================================
+// JOIN
+// ==========================================
+async function startJoin(){
+  mp.role = 'join';
+  mp.pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
+  
+  mp.pc.onicecandidate = (e) => {
+    if(e.candidate) mp.pendingIceJoin.push(e.candidate);
+    updateJoinSdp();
+  };
+  mp.pc.ondatachannel = (e) => {
+    setupDataChannel(e.channel);
+  };
+  mp.pc.oniceconnectionstatechange = () => {
+    if(mp.pc.iceConnectionState === 'failed') setMpStatus('❌ Conexión fallida', 'err');
+  };
+  
+  showJoinUI();
+}
+
+function updateJoinSdp(){
+  if(!mp.pc || !mp.pc.localDescription) return;
+  const answerText = btoa(JSON.stringify({
+    sdp: mp.pc.localDescription.sdp,
+    type: mp.pc.localDescription.type,
+    ice: mp.pendingIceJoin
+  }));
+  const el = document.getElementById('joinSdpOut');
+  if(el) el.value = answerText;
+}
+
+function showJoinUI(){
+  const menu = document.getElementById('multiMenu');
+  menu.innerHTML = `
+    <h1>🔗 Unirse a Sala</h1>
+    <div class="multi-step">
+      <b>Paso 1:</b> Pega aquí el <b>Offer SDP</b> que te dio el Host:
+      <textarea class="multi-textarea" id="joinOfferIn" placeholder="Pega aquí el Offer..."></textarea>
+    </div>
+    <button class="multi-btn blue" id="joinProcessBtn">📥 Procesar Offer</button>
+    <div class="multi-step" style="display:none" id="joinStep2">
+      <b>Paso 2:</b> Copia este <b>Answer SDP</b> y mándaselo al Host:
+      <textarea class="multi-textarea" id="joinSdpOut" readonly placeholder="Generando..."></textarea>
+    </div>
+    <div id="connection-status"></div>
+    <button class="multi-btn purple" id="multiBackBtn3">← Volver</button>
+  `;
+  document.getElementById('joinProcessBtn').addEventListener('click', async () => {
+    try {
+      const offerText = document.getElementById('joinOfferIn').value.trim();
+      if(!offerText) { setMpStatus('❌ Pega el Offer primero', 'err'); return; }
+      const offerObj = JSON.parse(atob(offerText));
+      setMpStatus('⏳ Procesando offer...', '');
+      await mp.pc.setRemoteDescription(new RTCSessionDescription({ type: 'offer', sdp: offerObj.sdp }));
+      for(const ice of offerObj.ice || []){
+        try { await mp.pc.addIceCandidate(new RTCIceCandidate(ice)); } catch(e){}
+      }
+      const answer = await mp.pc.createAnswer();
+      await mp.pc.setLocalDescription(answer);
+      document.getElementById('joinStep2').style.display = 'block';
+      setTimeout(updateJoinSdp, 500);
+      setMpStatus('✅ Answer generado. Mándaselo al Host.', 'ok');
+    } catch(e){
+      setMpStatus('❌ Error: ' + e.message, 'err');
+    }
+  });
+  document.getElementById('multiBackBtn3').addEventListener('click', () => {
+    if(mp.pc) { mp.pc.close(); mp.pc = null; }
+    mp.role = null; mp.connected = false;
+    showMainMultiMenu();
+  });
+}
+
+// ==========================================
+// MENÚ MULTIJUGADOR PRINCIPAL
+// ==========================================
+function showMainMultiMenu(){
+  const menu = document.getElementById('multiMenu');
+  menu.innerHTML = `
+    <h1>🌐 Multijugador</h1>
+    <p>Juega con un amigo por hotspot local</p>
+    <button class="multi-btn" id="multiHostBtn">🏠 Crear Sala (Host)</button>
+    <button class="multi-btn blue" id="multiJoinBtn">🔗 Unirse a Sala</button>
+    <button class="multi-btn purple" id="multiBackBtn">← Volver</button>
+  `;
+  document.getElementById('multiHostBtn').addEventListener('click', startHost);
+  document.getElementById('multiJoinBtn').addEventListener('click', startJoin);
+  document.getElementById('multiBackBtn').addEventListener('click', () => {
+    document.getElementById('multiMenu').style.display = 'none';
+    document.getElementById('overlay').style.display = 'flex';
+  });
+}
+
+function startMultiplayerGame(){
+  if(started) return;
+  // En multijugador no cargamos mundo del localStorage
+  localStorage.removeItem('minicraft_world_v2');
+  generateWorld();
+  for(let i=0;i<blocks.length;i++) if(blocks[i]===8) blocks[i]=0;
+  for(let x=0;x<WX;x++)for(let z=0;z<WZ;z++)for(let y=0;y<=3;y++){
+    if(getBlock(x,y,z)===0||getBlock(x,y,z)===2)blocks[getIdx(x,y,z)]=8;
+  }
+  buildAllChunks();
+  updateHealthUI();
+  updateHotbarUI();
+  updatePotionCounts();
+  
+  player.x=32; player.z=32;
+  const sy = findSafeSpawnY(32, 32, WY-2);
+  player.y = (sy === undefined || isNaN(sy)) ? 20 : sy;
+  player.vx=0; player.vy=0; player.vz=0;
+  
+  started=true;
+  lastTime=performance.now();
+  resize();
+  spawnNPC();
+  for(let i=0;i<6;i++) spawnMob(['cow','chicken','sheep'][i%3]);
+  requestAnimationFrame(render);
 }
 
 // ==========================================
 // RENDER
 // ==========================================
-let started = false;
-let lastTime = 0;
-const projMat = M.mat4(), viewMat = M.mat4();
-let timeOfDay = 0.25;
+let started=false,lastTime=0,fpsCounter=0,fpsAccum=0,fps=60;
+const projMat=M.mat4(),viewMat=M.mat4();
+let timeOfDay=0.25;
 
-function resize() { canvas.width = innerWidth; canvas.height = innerHeight; gl.viewport(0, 0, canvas.width, canvas.height); }
-addEventListener('resize', resize); resize();
+let currentDPR = Math.min(window.devicePixelRatio || 1, 2);
+let fpsHistory = [];
 
-function render(now) {
-  if(!started) return;
-  requestAnimationFrame(render);
-  let dt = Math.min((now - lastTime)/1000, 0.1);
-  lastTime = now;
+function resize(){
+  canvas.width = Math.max(1, Math.floor(innerWidth * currentDPR));
+  canvas.height = Math.max(1, Math.floor(innerHeight * currentDPR));
+  canvas.style.width = innerWidth + 'px';
+  canvas.style.height = innerHeight + 'px';
+  gl.viewport(0,0,canvas.width,canvas.height);
+  const aspect = canvas.width / canvas.height;
+  let fov = Math.PI/2;
+  if(aspect < 1) fov = Math.PI * 0.55;
+  else if(aspect > 2) fov = Math.PI * 0.45;
+  M.perspective(projMat,fov,aspect,0.1,120);
+  gl.useProgram(prog);
+  gl.uniformMatrix4fv(uProj,false,projMat);
+}
+addEventListener('resize',resize);
+addEventListener('orientationchange',()=>setTimeout(resize,200));
 
-  timeOfDay = (timeOfDay + dt * 0.008) % 1;
-  const sunHeight = Math.sin(timeOfDay * Math.PI * 2);
-  let lightR = 1.0, lightG = 1.0, lightB = 1.0;
-  let skyR = 0.6, skyG = 0.8, skyB = 0.95;
-  if(sunHeight < 0) {
-    const nightFactor = Math.min(1, -sunHeight * 2);
-    lightR = 1.0 - nightFactor * 0.8; lightG = 1.0 - nightFactor * 0.8; lightB = 1.0 - nightFactor * 0.6;
-    skyR = 0.6 - nightFactor * 0.55; skyG = 0.8 - nightFactor * 0.7; skyB = 0.95 - nightFactor * 0.65;
+function chunkInView(cx, cz){
+  const x0 = cx * CHUNK_SIZE, x1 = x0 + CHUNK_SIZE;
+  const z0 = cz * CHUNK_SIZE, z1 = z0 + CHUNK_SIZE;
+  const cxm = (x0 + x1) / 2, czm = (z0 + z1) / 2;
+  const dist = Math.hypot(cxm - player.x, czm - player.z);
+  if(dist > 55) return false;
+  const fX = -Math.sin(player.yaw), fZ = -Math.cos(player.yaw);
+  const dx = cxm - player.x, dz = czm - player.z;
+  const dot = (dx * fX + dz * fZ) / (dist || 1);
+  return dot > -0.2 || dist < 18;
+}
+
+// ==========================================
+// VIEWMODEL
+// ==========================================
+function drawViewmodel(swing){
+  gl.useProgram(prog);
+  gl.uniformMatrix4fv(uProj, false, projMat);
+  const idView = new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
+  gl.uniformMatrix4fv(uView, false, idView);
+  gl.uniform3f(uLightColor, 1.1, 1.05, 1.0);
+  gl.uniform1f(uAlpha, 1);
+  gl.uniform3f(uFogColor, 0, 0, 0);
+  
+  const bx = 0.55, by = -0.45, bz = -0.85;
+  let swingRot = 0, swingOffX = 0, swingOffY = 0;
+  if(swing > 0){
+    const t = 1 - swing / 0.35;
+    const ease = Math.sin(t * Math.PI);
+    if(swingType === 'attack'){ swingRot = -ease * 1.2; swingOffY = ease * 0.25; swingOffX = -ease * 0.1; }
+    else if(swingType === 'break'){ swingRot = -ease * 0.9; swingOffY = ease * 0.3; swingOffX = -ease * 0.15; }
+    else if(swingType === 'place'){ swingRot = ease * 0.6; swingOffY = -ease * 0.15; }
   }
-  if(legendaryActive) { skyR = 0.4; skyG = 0.1; skyB = 0.6; lightR = 1.2; lightG = 0.8; lightB = 1.4; }
+  
+  const drawBox = (cx, cy, cz, w, h, d, col, rotX) => {
+    const verts = [[-w,-h,-d],[w,-h,-d],[w,h,-d],[-w,h,-d],[-w,-h,d],[w,-h,d],[w,h,d],[-w,h,d]];
+    const faces = [[0,1,2,3],[5,4,7,6],[4,0,3,7],[1,5,6,2],[4,5,1,0],[3,2,6,7]];
+    const allV = [], allC = [], allI = [];
+    let idxBase = 0;
+    const c = Math.cos(rotX), s = Math.sin(rotX);
+    for(const face of faces){
+      for(const i of face){
+        let v = verts[i];
+        const vy = v[1]*c - v[2]*s;
+        const vz = v[1]*s + v[2]*c;
+        allV.push(cx + v[0], cy + vy, cz + vz);
+        allC.push(col[0], col[1], col[2]);
+      }
+      allI.push(idxBase, idxBase+1, idxBase+2, idxBase, idxBase+2, idxBase+3);
+      idxBase += 4;
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER, viewmodelPos);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(allV), gl.DYNAMIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, viewmodelCol);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(allC), gl.DYNAMIC_DRAW);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, viewmodelIdx);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(allI), gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(aPos); gl.bindBuffer(gl.ARRAY_BUFFER, viewmodelPos); gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 0, 0);
+    gl.disableVertexAttribArray(aNorm); gl.disableVertexAttribArray(aUV);
+    gl.enableVertexAttribArray(aColor); gl.bindBuffer(gl.ARRAY_BUFFER, viewmodelCol); gl.vertexAttribPointer(aColor, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, viewmodelIdx);
+    gl.drawElements(gl.TRIANGLES, allI.length, gl.UNSIGNED_SHORT, 0);
+  };
+  
+  gl.disable(gl.DEPTH_TEST);
+  const handX = bx + swingOffX;
+  const handY = by + swingOffY;
+  const handZ = bz;
+  
+  if(currentTool === 'sword'){
+    drawBox(handX, handY, handZ, 0.07, 0.09, 0.07, [0.95, 0.75, 0.6], swingRot);
+    drawBox(handX + 0.02, handY + 0.15, handZ, 0.035, 0.13, 0.035, [0.45, 0.28, 0.12], swingRot);
+    drawBox(handX + 0.02, handY + 0.36, handZ, 0.025, 0.3, 0.02, [0.85, 0.85, 0.9], swingRot);
+    drawBox(handX + 0.02, handY + 0.36, handZ, 0.08, 0.04, 0.03, [0.7, 0.5, 0.2], swingRot);
+  } else if(currentTool === 'pickaxe'){
+    drawBox(handX, handY, handZ, 0.07, 0.09, 0.07, [0.95, 0.75, 0.6], swingRot);
+    drawBox(handX, handY + 0.12, handZ, 0.03, 0.25, 0.03, [0.5, 0.3, 0.15], swingRot);
+    drawBox(handX, handY + 0.28, handZ, 0.18, 0.05, 0.04, [0.55, 0.55, 0.6], swingRot);
+  } else {
+    drawBox(handX, handY + 0.05, handZ, 0.1, 0.14, 0.09, [0.95, 0.75, 0.6], swingRot);
+    drawBox(handX - 0.06, handY + 0.02, handZ, 0.03, 0.08, 0.05, [0.9, 0.7, 0.55], swingRot);
+  }
+  gl.enable(gl.DEPTH_TEST);
+}
+
+// ==========================================
+// RENDER MOBS UNIFICADO
+// ==========================================
+function renderMobsUnified(list, getType){
+  if(list.length === 0) return;
+  const mPos = [], mCol = [], mInd = [];
+  let mi = 0;
+  for(const mob of list){
+    const info = getType(mob);
+    const s = info.size;
+    const drawBox = (cx, cy, cz, w, h, d, col) => {
+      const verts = [[-w,-h,-d],[w,-h,-d],[w,h,-d],[-w,h,-d],[-w,-h,d],[w,-h,d],[w,h,d],[-w,h,d]];
+      const faces = [[0,1,2,3],[5,4,7,6],[4,0,3,7],[1,5,6,2],[4,5,1,0],[3,2,6,7]];
+      const ca = Math.cos(mob.angle), sa = Math.sin(mob.angle);
+      for(const face of faces){
+        for(const i of face){
+          let v = verts[i];
+          const vx = v[0]*ca + v[2]*sa;
+          const vz = -v[0]*sa + v[2]*ca;
+          mPos.push(cx + vx + mob.x, cy + v[1] + mob.y, cz + vz + mob.z);
+          mCol.push(col[0], col[1], col[2]);
+        }
+        mInd.push(mi, mi+1, mi+2, mi, mi+2, mi+3);
+        mi += 4;
+      }
+    };
+    info.draw(drawBox, s, mob);
+  }
+  if(mPos.length === 0) return;
+  
+  gl.useProgram(mobProg);
+  gl.uniformMatrix4fv(mobProjLoc, false, projMat);
+  gl.uniformMatrix4fv(mobViewLoc, false, viewMat);
+  gl.uniform3f(mobLightLoc, 1, 1, 1);
+  gl.uniform3f(mobFogLoc, 0.5, 0.6, 0.8);
+  
+  gl.bindBuffer(gl.ARRAY_BUFFER, mobRenderPosBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mPos), gl.DYNAMIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, mobRenderColBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mCol), gl.DYNAMIC_DRAW);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mobRenderIdxBuf);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(mInd), gl.DYNAMIC_DRAW);
+  
+  gl.enableVertexAttribArray(mobPosLoc);
+  gl.bindBuffer(gl.ARRAY_BUFFER, mobRenderPosBuf);
+  gl.vertexAttribPointer(mobPosLoc, 3, gl.FLOAT, false, 0, 0);
+  gl.enableVertexAttribArray(mobColorLoc);
+  gl.bindBuffer(gl.ARRAY_BUFFER, mobRenderColBuf);
+  gl.vertexAttribPointer(mobColorLoc, 3, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mobRenderIdxBuf);
+  gl.drawElements(gl.TRIANGLES, mInd.length, gl.UNSIGNED_SHORT, 0);
+}
+
+const dyn = {
+  wire:{pos:gl.createBuffer(),col:gl.createBuffer()}
+};
+
+// ==========================================
+// SKIN 3D DEL JUGADOR REMOTO
+// ==========================================
+function renderRemotePlayer(){
+  if(!mp.remotePlayer || !mp.connected) return;
+  const rp = mp.remotePlayer;
+  const skin = {
+    size: 1,
+    draw: (drawBox, s, m) => {
+      // Colores
+      const skinC = [0.95, 0.78, 0.6];      // piel
+      const hairC = [0.25, 0.15, 0.1];      // pelo castaño
+      const shirtC = [0.2, 0.5, 0.9];       // camisa azul
+      const pantsC = [0.25, 0.25, 0.3];     // pantalón
+      const shoeC = [0.1, 0.1, 0.1];        // zapatos
+      const eyeC = [1, 1, 1];                // blanco ojo
+      const pupilC = [0.1, 0.1, 0.2];       // pupila
+      
+      // Animación
+      const walk = m.walkTime || 0;
+      const swing = Math.sin(walk) * 0.5;
+      const bob = m.onGround ? Math.abs(Math.sin(walk)) * 0.05 : 0;
+      
+      // Cabeza
+      drawBox(0, 1.55 + bob, 0, 0.18, 0.18, 0.18, skinC);
+      // Pelo (varios cubos)
+      drawBox(0, 1.68 + bob, 0, 0.19, 0.06, 0.19, hairC);
+      drawBox(0, 1.62 + bob, -0.08, 0.19, 0.1, 0.05, hairC);
+      // Ojos (blancos)
+      drawBox(-0.07, 1.58 + bob, 0.16, 0.05, 0.05, 0.02, eyeC);
+      drawBox(0.07, 1.58 + bob, 0.16, 0.05, 0.05, 0.02, eyeC);
+      // Pupilas
+      drawBox(-0.07, 1.58 + bob, 0.18, 0.025, 0.03, 0.02, pupilC);
+      drawBox(0.07, 1.58 + bob, 0.18, 0.025, 0.03, 0.02, pupilC);
+      
+      // Cuerpo
+      drawBox(0, 1.15 + bob, 0, 0.16, 0.22, 0.1, shirtC);
+      
+      // Brazos (balanceo)
+      drawBox(-0.28, 1.15 + bob + swing * 0.3, 0, 0.08, 0.22, 0.08, shirtC);
+      drawBox(0.28, 1.15 + bob - swing * 0.3, 0, 0.08, 0.22, 0.08, shirtC);
+      // Manos
+      drawBox(-0.28, 0.92 + bob + swing * 0.3, 0, 0.08, 0.06, 0.08, skinC);
+      drawBox(0.28, 0.92 + bob - swing * 0.3, 0, 0.08, 0.06, 0.08, skinC);
+      
+      // Piernas (balanceo)
+      drawBox(-0.08, 0.55 + bob - swing * 0.3, 0, 0.09, 0.25, 0.09, pantsC);
+      drawBox(0.08, 0.55 + bob + swing * 0.3, 0, 0.09, 0.25, 0.09, pantsC);
+      // Zapatos
+      drawBox(-0.08, 0.3 + bob - swing * 0.3, 0.02, 0.09, 0.05, 0.11, shoeC);
+      drawBox(0.08, 0.3 + bob + swing * 0.3, 0.02, 0.09, 0.05, 0.11, shoeC);
+    }
+  };
+  renderMobsUnified([rp], () => skin);
+}
+
+// ==========================================
+// RENDER PRINCIPAL
+// ==========================================
+function render(now){
+  if(!started)return;
+  requestAnimationFrame(render);
+  if(paused)return;
+  let dt=Math.min((now-lastTime)/1000,0.1);
+  lastTime=now;
+  fpsAccum+=dt;fpsCounter++;
+  if(fpsAccum>0.5){
+    fps=fpsCounter/fpsAccum;fpsAccum=0;fpsCounter=0;
+    fpsHistory.push(fps);
+    if(fpsHistory.length > 6) fpsHistory.shift();
+    const avgFps = fpsHistory.reduce((a,b)=>a+b,0)/fpsHistory.length;
+    if(avgFps < 28 && currentDPR > 1){
+      currentDPR = Math.max(1, currentDPR - 0.25);
+      resize();
+    }
+  }
+  updateStats(fps);
+
+  for(const k in chunkMeshes){
+    if(chunkMeshes[k].dirty){ buildChunk(chunkMeshes[k].cx, chunkMeshes[k].cz); }
+  }
+
+  timeOfDay=(timeOfDay+dt*0.005)%1;
+  const sunAngle = timeOfDay * Math.PI * 2;
+  const sunH = Math.sin(sunAngle);
+  
+  let lR, lG, lB, sR, sG, sB;
+  if(sunH >= 0){
+    const dayness = Math.min(1, sunH * 1.5);
+    lR = 1.0; lG = 1.0; lB = 1.0;
+    const sunsetFactor = Math.max(0, 1 - Math.abs(sunH) * 3);
+    sR = 0.55 + sunsetFactor * 0.35 + dayness * 0.1;
+    sG = 0.75 + sunsetFactor * 0.1;
+    sB = 0.95 - sunsetFactor * 0.3;
+  } else {
+    const nightness = Math.min(1, -sunH * 1.5);
+    lR = 0.25 + (1 - nightness) * 0.2;
+    lG = 0.3 + (1 - nightness) * 0.2;
+    lB = 0.5 + (1 - nightness) * 0.15;
+    sR = 0.08 + (1 - nightness) * 0.05;
+    sG = 0.12 + (1 - nightness) * 0.08;
+    sB = 0.25 + (1 - nightness) * 0.1;
+  }
+  
+  const horizon = Math.abs(sunH);
+  if(horizon < 0.35){
+    const t = horizon / 0.35;
+    sR = sR * (0.7 + t * 0.3) + (1 - t) * 0.5;
+    sG = sG * (0.7 + t * 0.3) + (1 - t) * 0.2;
+    sB = sB * (0.8 + t * 0.2) + (1 - t) * 0.1;
+  }
+  
+  if(legendaryActive){lR=1.2;lG=0.8;lB=1.4;}
 
   updatePhysics(dt);
   updateZombies(dt);
+  updateMobs(dt);
+  updateNPC(dt);
   updateHit();
+  updateInteractButton();
+  
+  if(swingTimer > 0) swingTimer -= dt;
+  else swingType = 'idle';
+  
+  if(breakHeld){ breakTimer += dt; if(breakTimer > 0.3){ breakTimer = 0; breakBlock(); swingTimer = 0.35; swingType = 'break'; } }
+  if(placeHeld){ breakTimer += dt; if(breakTimer > 0.3){ breakTimer = 0; placeBlock(); } }
+  if(!breakHeld && !placeHeld) breakTimer = 0;
 
-  for(let i = particles.length - 1; i >= 0; i--) {
-    const p = particles[i];
-    p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
-    p.vy -= 20 * dt; p.life -= dt;
-    if(p.life <= 0) particles.splice(i, 1);
+  npcSpawnTimer += dt;
+  if(npcSpawnTimer > 30 && npcState === 'none' && !npcEntity){
+    npcSpawnTimer = 0;
+    spawnNPC();
   }
 
-  M.perspective(projMat, Math.PI/2, canvas.width/canvas.height, 0.1, 150);
-  viewMat.set([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
-  M.rotateX(viewMat, -player.pitch); M.rotateY(viewMat, -player.yaw); M.translate(viewMat, -player.x, -(player.y+1.6), -player.z);
+  for(const c of cloudsBatch.data){ c.x += c.speed * dt * 2; if(c.x > 120) c.x = -120; }
 
-  gl.clearColor(skyR, skyG, skyB, 1.0);
-  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-  gl.enable(gl.DEPTH_TEST);
+  const ch=document.getElementById('crosshair');
+  if(hitBlock)ch.classList.add('hit');else ch.classList.remove('hit');
 
-  gl.useProgram(prog);
-  gl.uniformMatrix4fv(uProj, false, projMat);
-  gl.uniformMatrix4fv(uView, false, viewMat);
-  gl.uniform3f(uLightColor, lightR, lightG, lightB);
-
-  gl.uniform1f(uAlpha, 1.0);
-  gl.bindBuffer(gl.ARRAY_BUFFER, posBuf); gl.enableVertexAttribArray(aPos); gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 0, 0);
-  gl.bindBuffer(gl.ARRAY_BUFFER, normBuf); gl.enableVertexAttribArray(aNorm); gl.vertexAttribPointer(aNorm, 3, gl.FLOAT, false, 0, 0);
-  gl.bindBuffer(gl.ARRAY_BUFFER, uvBuf); gl.enableVertexAttribArray(aUV); gl.vertexAttribPointer(aUV, 2, gl.FLOAT, false, 0, 0);
-  gl.bindBuffer(gl.ARRAY_BUFFER, colBuf); gl.enableVertexAttribArray(aColor); gl.vertexAttribPointer(aColor, 3, gl.FLOAT, false, 0, 0);
-  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(uTex, 0);
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf);
-  gl.drawElements(gl.TRIANGLES, ind.length, gl.UNSIGNED_SHORT, 0);
-
-  if(waterPos.length > 0) {
-    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.uniform1f(uAlpha, 0.6);
-    const wPosBuf = gl.createBuffer(), wNormBuf = gl.createBuffer(), wUvBuf = gl.createBuffer(), wColBuf = gl.createBuffer(), wIdxBuf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, wPosBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(waterPos), gl.STATIC_DRAW);
-    gl.bindBuffer(gl.ARRAY_BUFFER, wNormBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(waterNorm), gl.STATIC_DRAW);
-    gl.bindBuffer(gl.ARRAY_BUFFER, wUvBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(waterUvs), gl.STATIC_DRAW);
-    gl.bindBuffer(gl.ARRAY_BUFFER, wColBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(waterCols), gl.STATIC_DRAW);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, wIdxBuf); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(waterInd), gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(aPos); gl.bindBuffer(gl.ARRAY_BUFFER, wPosBuf); gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 0, 0);
-    gl.enableVertexAttribArray(aNorm); gl.bindBuffer(gl.ARRAY_BUFFER, wNormBuf); gl.vertexAttribPointer(aNorm, 3, gl.FLOAT, false, 0, 0);
-    gl.enableVertexAttribArray(aUV); gl.bindBuffer(gl.ARRAY_BUFFER, wUvBuf); gl.vertexAttribPointer(aUV, 2, gl.FLOAT, false, 0, 0);
-    gl.enableVertexAttribArray(aColor); gl.bindBuffer(gl.ARRAY_BUFFER, wColBuf); gl.vertexAttribPointer(aColor, 3, gl.FLOAT, false, 0, 0);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, wIdxBuf);
-    gl.drawElements(gl.TRIANGLES, waterInd.length, gl.UNSIGNED_SHORT, 0);
-    gl.disable(gl.BLEND);
-    gl.deleteBuffer(wPosBuf); gl.deleteBuffer(wNormBuf); gl.deleteBuffer(wUvBuf); gl.deleteBuffer(wColBuf); gl.deleteBuffer(wIdxBuf);
+  for(let i=particles.length-1;i>=0;i--){
+    const p=particles[i];
+    p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;
+    p.vy-=20*dt;p.life-=dt;
+    if(p.life<=0)particles.splice(i,1);
   }
 
-  if(zombies.length > 0) {
-    const zPos = [], zCol = [], zInd = []; let zIdx = 0;
-    for(const zb of zombies) {
-      const s = 0.4;
-      const v = [[-s,0,-s],[s,0,-s],[s,s*2,-s],[-s,s*2,-s],[-s,0,s],[s,0,s],[s,s*2,s],[-s,s*2,s]];
-      const fIdx = [[0,1,2,3],[5,4,7,6],[4,0,3,7],[1,5,6,2],[4,5,1,0],[3,2,6,7]];
-      for(const face of fIdx) {
-        for(const i of face) { zPos.push(zb.x + v[i][0], zb.y + v[i][1], zb.z + v[i][2]); zCol.push(0.2 * lightR, 0.8 * lightG, 0.2 * lightB); }
-        zInd.push(zIdx, zIdx+1, zIdx+2, zIdx, zIdx+2, zIdx+3); zIdx += 4;
-      }
+  // Multijugador: enviar posición
+  if(mp.connected && mp.dc && mp.dc.readyState === 'open'){
+    mp.sendTimer += dt;
+    if(mp.sendTimer > 0.066){ // ~15 Hz
+      mp.sendTimer = 0;
+      mpSendEvent({
+        t: 'pos',
+        x: player.x, y: player.y, z: player.z,
+        yaw: player.yaw, pitch: player.pitch,
+        wt: performance.now() * 0.005,
+        og: player.onGround
+      });
     }
-    const zPosBuf = gl.createBuffer(), zColBuf = gl.createBuffer(), zIdxBuf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, zPosBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(zPos), gl.DYNAMIC_DRAW);
-    gl.bindBuffer(gl.ARRAY_BUFFER, zColBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(zCol), gl.DYNAMIC_DRAW);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, zIdxBuf); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(zInd), gl.DYNAMIC_DRAW);
-    gl.enableVertexAttribArray(aPos); gl.bindBuffer(gl.ARRAY_BUFFER, zPosBuf); gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 0, 0);
-    gl.disableVertexAttribArray(aNorm); gl.disableVertexAttribArray(aUV);
-    gl.enableVertexAttribArray(aColor); gl.bindBuffer(gl.ARRAY_BUFFER, zColBuf); gl.vertexAttribPointer(aColor, 3, gl.FLOAT, false, 0, 0);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, zIdxBuf);
-    gl.drawElements(gl.TRIANGLES, zInd.length, gl.UNSIGNED_SHORT, 0);
-    gl.deleteBuffer(zPosBuf); gl.deleteBuffer(zColBuf); gl.deleteBuffer(zIdxBuf);
+  }
+
+  viewMat.set([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
+  M.rotateX(viewMat,-player.pitch);M.rotateY(viewMat,-player.yaw);
+  M.translate(viewMat,-player.x,-(player.y+1.6),-player.z);
+
+  gl.clearColor(sR,sG,sB,1);
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST);
+  gl.depthMask(true);
+
+  // ===== CIELO =====
+  gl.useProgram(skyProg);
+  gl.uniformMatrix4fv(skyProjLoc, false, projMat);
+  gl.uniformMatrix4fv(skyViewLoc, false, viewMat);
+  
+  if(sunH < 0.2){
+    const starAlpha = Math.min(1, (0.2 - sunH) * 2);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.depthMask(false);
+    updateStarsBatch();
+    gl.enableVertexAttribArray(skyPosLoc);
+    gl.bindBuffer(gl.ARRAY_BUFFER, starsBatch.posBuf);
+    gl.vertexAttribPointer(skyPosLoc, 3, gl.FLOAT, false, 0, 0);
+    gl.enableVertexAttribArray(skyUVLoc);
+    gl.bindBuffer(gl.ARRAY_BUFFER, starsBatch.uvBuf);
+    gl.vertexAttribPointer(skyUVLoc, 2, gl.FLOAT, false, 0, 0);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, sunTexture);
+    gl.uniform1i(skyTexLoc, 0);
+    gl.uniform4f(skyTintLoc, 1, 1, 1, starAlpha);
+    gl.uniform1f(skyAlphaLoc, starAlpha);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, starsBatch.idxBuf);
+    gl.drawElements(gl.TRIANGLES, STAR_COUNT * 6, gl.UNSIGNED_SHORT, 0);
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
   }
   
-  if(particles.length > 0) {
-    const pPos = [], pCol = [], pInd = []; let pIdx = 0;
-    for(const p of particles) {
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+  gl.depthMask(false);
+  
+  if(sunH > -0.3){
+    const sunX = Math.cos(sunAngle) * 80;
+    const sunY = Math.sin(sunAngle) * 80;
+    const sunZ = Math.sin(sunAngle * 0.3) * 30;
+    const sunAlpha = Math.min(1, (sunH + 0.3) * 2);
+    const camRightX = Math.cos(player.yaw), camRightZ = -Math.sin(player.yaw);
+    const h = 12 * 0.5;
+    const wx = player.x + sunX, wy = player.y + sunY, wz = player.z + sunZ;
+    const vPos = new Float32Array([
+      wx - camRightX*h, wy - h, wz - camRightZ*h,
+      wx + camRightX*h, wy - h, wz + camRightZ*h,
+      wx + camRightX*h, wy + h, wz + camRightZ*h,
+      wx - camRightX*h, wy + h, wz - camRightZ*h
+    ]);
+    const vUV = new Float32Array([0,0, 1,0, 1,1, 0,1]);
+    const vIdx = new Uint16Array([0,1,2, 0,2,3]);
+    gl.bindBuffer(gl.ARRAY_BUFFER, skyPosBuf); gl.bufferData(gl.ARRAY_BUFFER, vPos, gl.DYNAMIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, skyUVBuf); gl.bufferData(gl.ARRAY_BUFFER, vUV, gl.DYNAMIC_DRAW);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, skyIdxBuf); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, vIdx, gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(skyPosLoc); gl.vertexAttribPointer(skyPosLoc, 3, gl.FLOAT, false, 0, 0);
+    gl.enableVertexAttribArray(skyUVLoc); gl.vertexAttribPointer(skyUVLoc, 2, gl.FLOAT, false, 0, 0);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, sunTexture);
+    gl.uniform1i(skyTexLoc, 0);
+    gl.uniform4f(skyTintLoc, 1, 1, 0.9, sunAlpha);
+    gl.uniform1f(skyAlphaLoc, sunAlpha);
+    gl.drawElements(gl.TRIANGLES, 6, gl.UNSIGNED_SHORT, 0);
+  }
+  
+  if(sunH < 0.3){
+    const moonX = Math.cos(sunAngle + Math.PI) * 80;
+    const moonY = Math.sin(sunAngle + Math.PI) * 80;
+    const moonZ = Math.sin((sunAngle + Math.PI) * 0.3) * 30;
+    const moonAlpha = Math.min(1, (-sunH + 0.3) * 2);
+    const camRightX = Math.cos(player.yaw), camRightZ = -Math.sin(player.yaw);
+    const h = 10 * 0.5;
+    const wx = player.x + moonX, wy = player.y + moonY, wz = player.z + moonZ;
+    const vPos = new Float32Array([
+      wx - camRightX*h, wy - h, wz - camRightZ*h,
+      wx + camRightX*h, wy - h, wz + camRightZ*h,
+      wx + camRightX*h, wy + h, wz + camRightZ*h,
+      wx - camRightX*h, wy + h, wz - camRightZ*h
+    ]);
+    const vUV = new Float32Array([0,0, 1,0, 1,1, 0,1]);
+    const vIdx = new Uint16Array([0,1,2, 0,2,3]);
+    gl.bindBuffer(gl.ARRAY_BUFFER, skyPosBuf); gl.bufferData(gl.ARRAY_BUFFER, vPos, gl.DYNAMIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, skyUVBuf); gl.bufferData(gl.ARRAY_BUFFER, vUV, gl.DYNAMIC_DRAW);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, skyIdxBuf); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, vIdx, gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(skyPosLoc); gl.vertexAttribPointer(skyPosLoc, 3, gl.FLOAT, false, 0, 0);
+    gl.enableVertexAttribArray(skyUVLoc); gl.vertexAttribPointer(skyUVLoc, 2, gl.FLOAT, false, 0, 0);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, moonTexture);
+    gl.uniform1i(skyTexLoc, 0);
+    gl.uniform4f(skyTintLoc, 0.9, 0.95, 1, moonAlpha);
+    gl.uniform1f(skyAlphaLoc, moonAlpha);
+    gl.drawElements(gl.TRIANGLES, 6, gl.UNSIGNED_SHORT, 0);
+  }
+  
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  updateCloudsBatch();
+  gl.enableVertexAttribArray(skyPosLoc);
+  gl.bindBuffer(gl.ARRAY_BUFFER, cloudsBatch.posBuf);
+  gl.vertexAttribPointer(skyPosLoc, 3, gl.FLOAT, false, 0, 0);
+  gl.enableVertexAttribArray(skyUVLoc);
+  gl.bindBuffer(gl.ARRAY_BUFFER, cloudsBatch.uvBuf);
+  gl.vertexAttribPointer(skyUVLoc, 2, gl.FLOAT, false, 0, 0);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, cloudTexture);
+  gl.uniform1i(skyTexLoc, 0);
+  let cloudTint = [1, 1, 1, 0.6];
+  if(sunH < 0) cloudTint = [0.4, 0.5, 0.7, 0.6];
+  else if(sunH < 0.3) cloudTint = [0.9, 0.7, 0.6, 0.6];
+  gl.uniform4f(skyTintLoc, cloudTint[0], cloudTint[1], cloudTint[2], cloudTint[3]);
+  gl.uniform1f(skyAlphaLoc, 0.6);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, cloudsBatch.idxBuf);
+  gl.drawElements(gl.TRIANGLES, CLOUD_COUNT * 6, gl.UNSIGNED_SHORT, 0);
+  
+  gl.depthMask(true);
+  gl.disable(gl.BLEND);
+
+  // ===== MUNDO =====
+  gl.useProgram(prog);
+  gl.uniformMatrix4fv(uProj,false,projMat);
+  gl.uniformMatrix4fv(uView,false,viewMat);
+  gl.uniform3f(uLightColor,lR,lG,lB);
+  gl.uniform3f(uFogColor,sR,sG,sB);
+  gl.uniform1f(uAlpha,1);
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniform1i(uTex,0);
+  
+  for(const k in chunkMeshes){
+    const cm = chunkMeshes[k];
+    if(cm.vertexCount === 0) continue;
+    if(!chunkInView(cm.cx, cm.cz)) continue;
+    gl.bindBuffer(gl.ARRAY_BUFFER, cm.posBuf); gl.enableVertexAttribArray(aPos); gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, cm.normBuf); gl.enableVertexAttribArray(aNorm); gl.vertexAttribPointer(aNorm, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, cm.uvBuf); gl.enableVertexAttribArray(aUV); gl.vertexAttribPointer(aUV, 2, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, cm.colBuf); gl.enableVertexAttribArray(aColor); gl.vertexAttribPointer(aColor, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, cm.idxBuf);
+    gl.drawElements(gl.TRIANGLES, cm.vertexCount, gl.UNSIGNED_SHORT, 0);
+  }
+
+  // ===== ZOMBIS (MEJORADOS) =====
+  renderMobsUnified(zombies, (zb) => ({
+    size: 1,
+    draw: (drawBox, s, m) => {
+      const walkSwing = Math.sin(m.walkTime) * 0.5;
+      const attackArm = m.attackAnim > 0 ? -1.2 : 0;
+      // Colores mejorados
+      const skinC = [0.35, 0.55, 0.35];     // piel verde
+      const skinDarkC = [0.2, 0.4, 0.2];    // piel oscura
+      const shirtC = [0.2, 0.25, 0.75];     // camisa AZUL
+      const pantsC = [0.15, 0.2, 0.35];     // pantalón oscuro
+      const eyeC = [1, 0.1, 0.1];           // OJOS ROJOS
+      const pupilC = [0.5, 0, 0];           // pupila roja oscura
+      
+      // Cabeza
+      drawBox(0, 1.55, 0, 0.25, 0.25, 0.25, skinC);
+      // Ojos rojos (2 cubos)
+      drawBox(-0.08, 1.6, 0.13, 0.06, 0.06, 0.02, eyeC);
+      drawBox(0.08, 1.6, 0.13, 0.06, 0.06, 0.02, eyeC);
+      // Pupilas
+      drawBox(-0.08, 1.6, 0.14, 0.03, 0.03, 0.02, pupilC);
+      drawBox(0.08, 1.6, 0.14, 0.03, 0.03, 0.02, pupilC);
+      // Boca (línea oscura)
+      drawBox(0, 1.5, 0.13, 0.12, 0.02, 0.02, skinDarkC);
+      // Cuerpo (camisa azul)
+      drawBox(0, 0.95, 0, 0.22, 0.3, 0.15, shirtC);
+      // Brazos más gruesos y definidos
+      drawBox(-0.32, 0.95 + attackArm*0.3, 0.1, 0.11, 0.32, 0.11, skinC);
+      drawBox(0.32, 0.95, 0.1, 0.11, 0.32, 0.11, skinC);
+      // Manos (más grandes, garras)
+      drawBox(-0.32, 0.65 + attackArm*0.3, 0.1, 0.12, 0.1, 0.12, skinDarkC);
+      drawBox(0.32, 0.65, 0.1, 0.12, 0.1, 0.12, skinDarkC);
+      // Piernas
+      drawBox(-0.13, 0.35, 0, 0.13, 0.3, 0.13, pantsC);
+      drawBox(0.13, 0.35, 0, 0.13, 0.3, 0.13, pantsC);
+    }
+  }));
+
+  // ===== MOBS (MEJORADOS) =====
+  renderMobsUnified(mobs, (m) => {
+    const mt = MOB_TYPES[m.type];
+    return {
+      size: mt.size,
+      draw: (drawBox, s, mob) => {
+        if(mob.type === 'cow'){
+          // Vaca con manchas
+          drawBox(0, s*1.8, 0, s*1.2, s*0.7, s*1.8, mt.color);
+          // Manchas negras
+          drawBox(s*0.5, s*1.9, s*0.3, s*0.4, s*0.3, s*0.4, mt.spotColor);
+          drawBox(-s*0.4, s*1.7, -s*0.4, s*0.35, s*0.35, s*0.35, mt.spotColor);
+          drawBox(s*0.3, s*1.5, -s*0.6, s*0.3, s*0.25, s*0.3, mt.spotColor);
+          drawBox(-s*0.5, s*2.0, s*0.5, s*0.25, s*0.2, s*0.25, mt.spotColor);
+          // Cabeza
+          drawBox(0, s*1.6, s*1.2, s*0.7, s*0.6, s*0.7, mt.color);
+          // Ojos
+          drawBox(-s*0.2, s*1.7, s*1.55, s*0.15, s*0.15, s*0.05, [0.1,0.1,0.1]);
+          drawBox(s*0.2, s*1.7, s*1.55, s*0.15, s*0.15, s*0.05, [0.1,0.1,0.1]);
+          // Cuernos
+          drawBox(-s*0.3, s*2.0, s*1.2, s*0.08, s*0.15, s*0.08, [0.9,0.85,0.7]);
+          drawBox(s*0.3, s*2.0, s*1.2, s*0.08, s*0.15, s*0.08, [0.9,0.85,0.7]);
+          // Patas
+          drawBox(-s*0.7, s*0.5, -s*0.6, s*0.2, s*0.8, s*0.2, mt.color);
+          drawBox(s*0.7, s*0.5, -s*0.6, s*0.2, s*0.8, s*0.2, mt.color);
+          drawBox(-s*0.7, s*0.5, s*0.6, s*0.2, s*0.8, s*0.2, mt.color);
+          drawBox(s*0.7, s*0.5, s*0.6, s*0.2, s*0.8, s*0.2, mt.color);
+        } else if(mob.type === 'chicken'){
+          // Pollo
+          drawBox(0, s*1.5, 0, s*1.0, s*1.0, s*1.2, mt.color);
+          // Cabeza
+          drawBox(0, s*2.2, s*0.5, s*0.6, s*0.5, s*0.6, mt.color);
+          // Cresta roja
+          drawBox(0, s*2.55, s*0.5, s*0.2, s*0.15, s*0.15, [1, 0.1, 0.1]);
+          drawBox(0, s*2.5, s*0.35, s*0.15, s*0.12, s*0.1, [1, 0.1, 0.1]);
+          drawBox(0, s*2.5, s*0.65, s*0.15, s*0.12, s*0.1, [1, 0.1, 0.1]);
+          // Pico naranja
+          drawBox(0, s*2.2, s*0.85, s*0.2, s*0.12, s*0.15, mt.beakColor);
+          // Ojos
+          drawBox(-s*0.15, s*2.3, s*0.78, s*0.1, s*0.1, s*0.05, [0.1,0.1,0.1]);
+          drawBox(s*0.15, s*2.3, s*0.78, s*0.1, s*0.1, s*0.05, [0.1,0.1,0.1]);
+          // Patas naranjas
+          drawBox(-s*0.3, s*0.5, 0, s*0.15, s*0.5, s*0.15, mt.beakColor);
+          drawBox(s*0.3, s*0.5, 0, s*0.15, s*0.5, s*0.15, mt.beakColor);
+        } else if(mob.type === 'sheep'){
+          // Oveja con lana
+          drawBox(0, s*1.7, 0, s*1.2, s*0.9, s*1.5, mt.color);
+          // Lana extra (bultos)
+          drawBox(s*0.4, s*2.0, s*0.3, s*0.4, s*0.3, s*0.4, mt.color);
+          drawBox(-s*0.4, s*2.0, -s*0.2, s*0.35, s*0.3, s*0.35, mt.color);
+          // Cara negra
+          drawBox(0, s*1.6, s*1.0, s*0.6, s*0.55, s*0.6, mt.faceColor);
+          // Ojos blancos
+          drawBox(-s*0.15, s*1.7, s*1.25, s*0.12, s*0.12, s*0.05, [1,1,1]);
+          drawBox(s*0.15, s*1.7, s*1.25, s*0.12, s*0.12, s*0.05, [1,1,1]);
+          // Orejas
+          drawBox(-s*0.35, s*1.85, s*0.9, s*0.15, s*0.1, s*0.15, mt.faceColor);
+          drawBox(s*0.35, s*1.85, s*0.9, s*0.15, s*0.1, s*0.15, mt.faceColor);
+          // Patas negras
+          drawBox(-s*0.7, s*0.5, -s*0.5, s*0.2, s*0.8, s*0.2, mt.faceColor);
+          drawBox(s*0.7, s*0.5, -s*0.5, s*0.2, s*0.8, s*0.2, mt.faceColor);
+          drawBox(-s*0.7, s*0.5, s*0.5, s*0.2, s*0.8, s*0.2, mt.faceColor);
+          drawBox(s*0.7, s*0.5, s*0.5, s*0.2, s*0.8, s*0.2, mt.faceColor);
+        }
+      }
+    };
+  });
+
+  // ===== NPC (NOVIA MEJORADA) =====
+  if(npcEntity){
+    renderMobsUnified([npcEntity], (n) => ({
+      size: 1,
+      draw: (drawBox, s, m) => {
+        const walk = m.walkTime || 0;
+        const swing = Math.sin(walk) * 0.4;
+        // Colores
+        const skinC = [1.0, 0.82, 0.65];
+        const hairC = [0.55, 0.25, 0.1];      // pelo castaño claro
+        const hairDarkC = [0.35, 0.15, 0.05]; // pelo oscuro
+        const dressC = [0.85, 0.3, 0.6];      // vestido rosa
+        const dressDarkC = [0.65, 0.2, 0.45];
+        const eyeWhiteC = [1, 1, 1];
+        const eyeBlueC = [0.2, 0.5, 1];
+        const lipC = [0.9, 0.3, 0.4];
+        
+        // Pelo largo (varios cubos)
+        drawBox(0, 1.55, -0.05, 0.21, 0.18, 0.18, hairC);  // parte de atrás
+        drawBox(0, 1.65, 0, 0.22, 0.08, 0.2, hairC);      // top
+        drawBox(-0.1, 1.55, 0.05, 0.04, 0.15, 0.15, hairC); // lateral izq
+        drawBox(0.1, 1.55, 0.05, 0.04, 0.15, 0.15, hairC);  // lateral der
+        drawBox(0, 1.4, -0.08, 0.15, 0.12, 0.08, hairDarkC); // coletita
+        
+        // Cabeza
+        drawBox(0, 1.55, 0.02, 0.18, 0.18, 0.18, skinC);
+        
+        // Ojos GRANDES
+        drawBox(-0.06, 1.58, 0.13, 0.06, 0.07, 0.02, eyeWhiteC);
+        drawBox(0.06, 1.58, 0.13, 0.06, 0.07, 0.02, eyeWhiteC);
+        // Iris azules
+        drawBox(-0.06, 1.58, 0.14, 0.035, 0.05, 0.02, eyeBlueC);
+        drawBox(0.06, 1.58, 0.14, 0.035, 0.05, 0.02, eyeBlueC);
+        // Pupilas
+        drawBox(-0.06, 1.58, 0.15, 0.015, 0.025, 0.01, [0.05,0.05,0.1]);
+        drawBox(0.06, 1.58, 0.15, 0.015, 0.025, 0.01, [0.05,0.05,0.1]);
+        
+        // Boca
+        drawBox(0, 1.48, 0.13, 0.05, 0.02, 0.01, lipC);
+        
+        // Vestido (falda ancha)
+        drawBox(0, 1.15, 0, 0.15, 0.2, 0.13, dressC);
+        drawBox(0, 0.95, 0, 0.2, 0.15, 0.16, dressDarkC);
+        
+        // Brazos (con balanceo)
+        drawBox(-0.24, 1.15 + swing*0.2, 0, 0.07, 0.22, 0.07, skinC);
+        drawBox(0.24, 1.15 - swing*0.2, 0, 0.07, 0.22, 0.07, skinC);
+        
+        // Piernas
+        drawBox(-0.08, 0.55 - swing*0.2, 0, 0.08, 0.2, 0.08, skinC);
+        drawBox(0.08, 0.55 + swing*0.2, 0, 0.08, 0.2, 0.08, skinC);
+        // Zapatos
+        drawBox(-0.08, 0.42 - swing*0.2, 0.02, 0.09, 0.04, 0.11, [0.8, 0.2, 0.3]);
+        drawBox(0.08, 0.42 + swing*0.2, 0.02, 0.09, 0.04, 0.11, [0.8, 0.2, 0.3]);
+      }
+    }));
+  }
+
+  // ===== SKIN JUGADOR REMOTO (MULTIJUGADOR) =====
+  if(mp.connected && mp.remotePlayer){
+    renderRemotePlayer();
+  }
+
+  // ===== PARTÍCULAS =====
+  if(particles.length > 0){
+    const pPos = [], pCol = [], pInd = [];
+    let pi = 0;
+    for(const p of particles){
       const s = 0.15;
       const v = [[-s,-s,-s],[s,-s,-s],[s,s,-s],[-s,s,-s],[-s,-s,s],[s,-s,s],[s,s,s],[-s,s,s]];
       const fIdx = [[0,1,2,3],[5,4,7,6],[4,0,3,7],[1,5,6,2],[4,5,1,0],[3,2,6,7]];
-      const alpha = Math.max(0, p.life);
-      for(const face of fIdx) {
-        for(const i of face) { pPos.push(p.x + v[i][0], p.y + v[i][1], p.z + v[i][2]); pCol.push((p.r/255) * alpha * lightR, (p.g/255) * alpha * lightG, (p.b/255) * alpha * lightB); }
-        pInd.push(pIdx, pIdx+1, pIdx+2, pIdx, pIdx+2, pIdx+3); pIdx += 4;
+      const a = Math.max(0, p.life);
+      for(const face of fIdx){
+        for(const i of face){ pPos.push(p.x+v[i][0], p.y+v[i][1], p.z+v[i][2]); pCol.push((p.r/255)*a*lR,(p.g/255)*a*lG,(p.b/255)*a*lB); }
+        pInd.push(pi,pi+1,pi+2,pi,pi+2,pi+3); pi+=4;
       }
     }
-    const ppBuf = gl.createBuffer(), pcBuf = gl.createBuffer(), piBuf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, ppBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pPos), gl.DYNAMIC_DRAW);
-    gl.bindBuffer(gl.ARRAY_BUFFER, pcBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pCol), gl.DYNAMIC_DRAW);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, piBuf); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(pInd), gl.DYNAMIC_DRAW);
-    gl.enableVertexAttribArray(aPos); gl.bindBuffer(gl.ARRAY_BUFFER, ppBuf); gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 0, 0);
-    gl.disableVertexAttribArray(aNorm); gl.disableVertexAttribArray(aUV);
-    gl.enableVertexAttribArray(aColor); gl.bindBuffer(gl.ARRAY_BUFFER, pcBuf); gl.vertexAttribPointer(aColor, 3, gl.FLOAT, false, 0, 0);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, piBuf);
+    gl.useProgram(mobProg);
+    gl.uniformMatrix4fv(mobProjLoc, false, projMat);
+    gl.uniformMatrix4fv(mobViewLoc, false, viewMat);
+    gl.uniform3f(mobLightLoc, 1, 1, 1);
+    gl.uniform3f(mobFogLoc, sR, sG, sB);
+    gl.bindBuffer(gl.ARRAY_BUFFER, mobRenderPosBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pPos), gl.DYNAMIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, mobRenderColBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pCol), gl.DYNAMIC_DRAW);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mobRenderIdxBuf);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(pInd), gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(mobPosLoc);
+    gl.bindBuffer(gl.ARRAY_BUFFER, mobRenderPosBuf);
+    gl.vertexAttribPointer(mobPosLoc, 3, gl.FLOAT, false, 0, 0);
+    gl.enableVertexAttribArray(mobColorLoc);
+    gl.bindBuffer(gl.ARRAY_BUFFER, mobRenderColBuf);
+    gl.vertexAttribPointer(mobColorLoc, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mobRenderIdxBuf);
     gl.drawElements(gl.TRIANGLES, pInd.length, gl.UNSIGNED_SHORT, 0);
-    gl.deleteBuffer(ppBuf); gl.deleteBuffer(pcBuf); gl.deleteBuffer(piBuf);
   }
+
+  // ===== WIREFRAME BLOQUE SELECCIONADO =====
+  if(hitBlock){
+    const {x,y,z}=hitBlock;
+    const e=0.02;
+    const x0=x-e,y0=y-e,z0=z-e,x1=x+1+e,y1=y+1+e,z1=z+1+e;
+    const wPos=[x0,y0,z0,x1,y0,z0,x1,y0,z0,x1,y0,z1,x1,y0,z1,x0,y0,z1,x0,y0,z1,x0,y0,z0,x0,y1,z0,x1,y1,z0,x1,y1,z0,x1,y1,z1,x1,y1,z1,x0,y1,z1,x0,y1,z1,x0,y1,z0,x0,y0,z0,x0,y1,z0,x1,y0,z0,x1,y1,z0,x1,y0,z1,x1,y1,z1,x0,y0,z1,x0,y1,z1];
+    const wCol=[];for(let i=0;i<wPos.length/3;i++)wCol.push(1,1,1);
+    const W=dyn.wire;
+    gl.useProgram(prog);
+    gl.uniformMatrix4fv(uProj,false,projMat);
+    gl.uniformMatrix4fv(uView,false,viewMat);
+    gl.uniform3f(uLightColor,1,1,1);
+    gl.uniform1f(uAlpha,1);
+    gl.bindBuffer(gl.ARRAY_BUFFER,W.pos);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(wPos),gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(aPos);gl.bindBuffer(gl.ARRAY_BUFFER,W.pos);gl.vertexAttribPointer(aPos,3,gl.FLOAT,false,0,0);
+    gl.disableVertexAttribArray(aNorm);gl.disableVertexAttribArray(aUV);
+    gl.enableVertexAttribArray(aColor);gl.bindBuffer(gl.ARRAY_BUFFER,W.col);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(wCol),gl.DYNAMIC_DRAW);gl.vertexAttribPointer(aColor,3,gl.FLOAT,false,0,0);
+    gl.drawArrays(gl.LINES,0,wPos.length/3);
+  }
+  
+  drawViewmodel(Math.max(0, swingTimer));
 }
 
 // ==========================================
 // INICIO
 // ==========================================
-document.getElementById('goBtn').addEventListener('click', () => {
-  if (audioCtx.state === 'suspended') audioCtx.resume();
-  document.getElementById('overlay').style.display = 'none';
-  if(!started) {
-    generateWorld();
-    buildMesh();
-    updateHealthUI();
-    updateHotbarUI();
-    
-    for(let x=0; x<WX; x++) for(let z=0; z<WZ; z++) {
-      for(let y=0; y<=3; y++) {
-        if(getBlock(x,y,z) === 0 || getBlock(x,y,z) === 2) blocks[getIdx(x,y,z)] = 8;
-      }
+async function tryLockLandscape(){
+  try{
+    if(screen.orientation && screen.orientation.lock){
+      await screen.orientation.lock('landscape');
+      return true;
     }
-    buildMesh();
-    
-    player.x = 32; player.z = 32; player.y = 20;
-    while(player.y > 0 && getBlock(32, Math.floor(player.y), 32) === 0) player.y -= 0.5;
-    player.y += 2;
-    
-    started = true;
-    lastTime = performance.now();
-    requestAnimationFrame(render);
+  }catch(e){ }
+  return false;
+}
+
+// Botón "INICIAR AVENTURA" → ahora muestra menú Solo/Multijugador
+document.getElementById('goBtn').addEventListener('click', async ()=>{
+  try {
+    if(audioCtx.state==='suspended') audioCtx.resume().catch(()=>{});
+    const locked = await tryLockLandscape();
+    // Mostrar menú de elección
+    const overlay = document.getElementById('overlay');
+    overlay.innerHTML = `
+      <h1>MiniCraft 3D v3</h1>
+      <p>¿Cómo quieres jugar?</p>
+      <button class="multi-btn" id="soloBtn">🎮 Jugar Solo</button>
+      <button class="multi-btn blue" id="multiBtn">🌐 Multijugador</button>
+    `;
+    document.getElementById('soloBtn').addEventListener('click', () => {
+      document.getElementById('overlay').style.display = 'none';
+      startSoloGame();
+    });
+    document.getElementById('multiBtn').addEventListener('click', () => {
+      document.getElementById('overlay').style.display = 'none';
+      document.getElementById('multiMenu').style.display = 'flex';
+      showMainMultiMenu();
+    });
+    if(!locked && window.innerHeight > window.innerWidth){
+      const toast = document.getElementById('rotate-toast');
+      toast.classList.add('show');
+      setTimeout(()=>toast.classList.remove('show'), 5000);
+    }
+  } catch(err) {
+    console.error("Error al iniciar:", err);
+    showEventToast("❌ Error al iniciar: " + err.message);
+    document.getElementById('overlay').style.display='flex';
   }
 });
+
+function startSoloGame(){
+  if(!started){
+    loadAchievements();
+    generateWorld();
+    for(let i=0;i<blocks.length;i++) if(blocks[i]===8) blocks[i]=0;
+    for(let x=0;x<WX;x++)for(let z=0;z<WZ;z++)for(let y=0;y<=3;y++){
+      if(getBlock(x,y,z)===0||getBlock(x,y,z)===2)blocks[getIdx(x,y,z)]=8;
+    }
+    buildAllChunks();
+    updateHealthUI();
+    updateHotbarUI();
+    updatePotionCounts();
+    
+    player.x=32; player.z=32;
+    const sy = findSafeSpawnY(32, 32, WY-2);
+    player.y = (sy === undefined || isNaN(sy)) ? 20 : sy;
+    player.vx=0; player.vy=0; player.vz=0;
+    
+    started=true;
+    lastTime=performance.now();
+    resize();
+    spawnNPC();
+    for(let i=0;i<6;i++) spawnMob(['cow','chicken','sheep'][i%3]);
+    requestAnimationFrame(render);
+  }
+}
 </script>
 </body>
-</html>
+ </html>
